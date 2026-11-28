@@ -18,6 +18,7 @@ public static class NewMapMonsterProbe
     static readonly Dictionary<int, bool> touchedInAttack = new Dictionary<int, bool>();
     static readonly Dictionary<int, int> hpAtAttack = new Dictionary<int, int>();
     static int lastHp = -1;
+    static string lastPlayerState = "";
     static readonly Dictionary<int, string> sprites = new Dictionary<int, string>();
 
     [MenuItem("Tools/새맵/테스트 이동/몬스터 기록 켜기·끄기")]
@@ -46,6 +47,14 @@ public static class NewMapMonsterProbe
         if (best == null) return;
         best.NotifyPlayerAttack(10);
         Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험 타격: {best.name}#{best.GetInstanceID()} (거리 {bd:0.0}) → 상태 {best.CurrentState}");
+    }
+
+    // F 키와 같은 함수(HealPotionUse)로 회복 캡슐 사용
+    [MenuItem("Tools/새맵/테스트 이동/회복 캡슐 사용 (F와 같음)")]
+    static void UseCapsule()
+    {
+        foreach (NanoCapsuleUse n in Object.FindObjectsByType<NanoCapsuleUse>(FindObjectsSortMode.None))
+            if (n.isActiveAndEnabled) { n.HealPotionUse(); Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험: 회복 캡슐 사용 ({n.name})"); }
     }
 
     static string Flags(PlayerController p)
@@ -77,6 +86,15 @@ public static class NewMapMonsterProbe
         if (lastHp >= 0 && p.CurrentHealth != lastHp)
             Debug.Log($"[몬스터 기록] {t:0.00} 플레이어 체력 {lastHp} → {p.CurrentHealth}");
         lastHp = p.CurrentHealth;
+
+        // 플레이어 무적·특수공격 상태와 회복 캡슐 상태가 바뀌면 기록 (웨이브 후 회복 안 됨 / 피 안 닳음 원인 찾기)
+        string pstate = "체력=" + p.CurrentHealth + " 죽음=" + p.IsDead + " " + Flags(p)
+            + " 특수공격중=" + typeof(PlayerController).GetField("isSpecialAttacking", F)?.GetValue(p)
+            + " 단계=" + typeof(PlayerController).GetField("specialPhase", F)?.GetValue(p)
+            + " 플레이어켜짐=" + p.isActiveAndEnabled + " 시간배율=" + Time.timeScale;
+        foreach (NanoCapsuleUse n in Object.FindObjectsByType<NanoCapsuleUse>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            pstate += $" | 캡슐[{n.name} 켜짐={n.isActiveAndEnabled} 사용중={typeof(NanoCapsuleUse).GetField("HealPotion", F)?.GetValue(n)} 남음={n.RemainingCount}]";
+        if (pstate != lastPlayerState) { Debug.Log($"[몬스터 기록] {t:0.00} 상태: {pstate}"); lastPlayerState = pstate; }
 
         // 몬스터 상태 변화
         foreach (EnemyBase e in Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
