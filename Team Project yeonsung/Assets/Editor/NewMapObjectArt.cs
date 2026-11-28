@@ -130,14 +130,17 @@ public static class NewMapObjectArt
         float? rightWall = Cast(new Vector2(at.x, floor.Value + 1f), Vector2.right, heart, true);
 
         // 크기: 천장~바닥 + 0.4 (위 끈적이는 부분은 천장에, 아래는 바닥에 살짝 묻히게)
+        // 그림 위·아래의 투명한 여백은 빼고 '실제로 보이는 부분'으로 맞춤 (11-29: 여백 때문에 아래 촉수가 바닥에서 떠 있던 것)
         Bounds sb = hr.sprite.bounds;   // 크기 1일 때
+        float visMin = sb.min.y, visMax = sb.max.y;
+        VisibleRows(hr.sprite, ref visMin, ref visMax);
         float targetH = ceil.Value - floor.Value + 0.4f;
-        float s = targetH / sb.size.y;
+        float s = targetH / (visMax - visMin);
         float halfW = sb.size.x * s * 0.5f;
         float cx = at.x;
         if (rightWall != null) cx = Mathf.Min(cx, rightWall.Value - halfW + 0.6f);
         if (leftWall != null) cx = Mathf.Max(cx, leftWall.Value + halfW - 0.6f);
-        float py = floor.Value - 0.2f - sb.min.y * s;
+        float py = floor.Value - 0.2f - visMin * s;
 
         Undo.RecordObject(heart.transform, "감염핵 크기");
         float sx = Mathf.Sign(heart.transform.localScale.x);
@@ -183,6 +186,29 @@ public static class NewMapObjectArt
             r.sortingOrder = hrOrder - 1;   // 감염핵 뒤, 땅 그림 앞
         }
         report.Add("감염핵: 천장(" + ceil.Value.ToString("0.#") + ")~바닥(" + floor.Value.ToString("0.#") + ") 높이로 키움 (크기 " + s.ToString("0.###") + "), 바닥·천장 감염 얼룩 5개");
+    }
+
+    // 그림에서 실제로 보이는(불투명) 줄의 위·아래 끝 (스프라이트 단위, 크기 1일 때). 그림 파일을 직접 읽음
+    static void VisibleRows(Sprite sp, ref float visMin, ref float visMax)
+    {
+        string path = AssetDatabase.GetAssetPath(sp.texture);
+        string full = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), path);
+        if (!System.IO.File.Exists(full)) return;
+        Texture2D t = new Texture2D(2, 2);
+        if (!t.LoadImage(System.IO.File.ReadAllBytes(full))) { Object.DestroyImmediate(t); return; }
+        // 스프라이트가 텍스처 일부일 수 있어 rect 기준 (원본 크기와 가져온 크기 비율 맞춤)
+        float kx = (float)t.width / sp.texture.width, ky = (float)t.height / sp.texture.height;
+        Rect r = sp.rect;
+        int x0 = Mathf.FloorToInt(r.xMin * kx), x1 = Mathf.CeilToInt(r.xMax * kx), y0 = Mathf.FloorToInt(r.yMin * ky), y1 = Mathf.CeilToInt(r.yMax * ky);
+        int lo = -1, hi = -1;
+        for (int y = y0; y < y1 && lo < 0; y++) for (int x = x0; x < x1; x += 2) if (t.GetPixel(x, y).a > 0.3f) { lo = y; break; }
+        for (int y = y1 - 1; y >= y0 && hi < 0; y--) for (int x = x0; x < x1; x += 2) if (t.GetPixel(x, y).a > 0.3f) { hi = y; break; }
+        Object.DestroyImmediate(t);
+        if (lo < 0 || hi < 0) return;
+        float unitsPerPx = 1f / (sp.pixelsPerUnit * ky);
+        float bottom = sp.bounds.min.y;
+        visMin = bottom + (lo - y0) * unitsPerPx;
+        visMax = bottom + (hi + 1 - y0) * unitsPerPx;
     }
 
     // 감염핵 위치에서 dir 방향으로 처음 만나는 땅 (감염핵 자신·트리거·플레이어·몬스터 무시)

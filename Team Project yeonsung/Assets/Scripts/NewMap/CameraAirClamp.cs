@@ -5,9 +5,9 @@ using UnityEngine;
 // - 시작할 때 '새맵_회색상자/땅'의 충돌 범위로 땅/빈 공간 격자를 만듦 (맵 테두리 바깥은 땅)
 // - 매 프레임: 화면 안에서 플레이어와 이어진 빈 공간(지금 방)의 위·아래·왼·오른쪽 끝을 찾고, 화면이 그 끝에서 margin보다 더 땅 속을 보여 주면 안쪽으로 밀어 넣음
 //   (맨 아래 방의 바닥 밑, 맨 위 천장 위, 벽 너머). 방이 화면보다 좁으면 방 가운데에 맞춤
-// - 팀원 CameraFollow는 고치지 않음. CameraFollow(-100)·CameraZoneClamp(-90)가 옮긴 뒤에 위치만 한 번 더 맞춤
+// - 팀원 CameraFollow는 고치지 않음. CameraFollow(-100)가 옮긴 뒤에 위치를 맞추고, 그다음 CameraZoneClamp(-90)가 기둥 구역을 막음
 // - 보이는 방이 바뀔 때 화면이 휙 움직이지 않게, 카메라가 갈 수 있는 범위를 moveSpeed(칸/초)로 천천히 옮김. 범위 안에서는 원래대로 따라감
-[DefaultExecutionOrder(-80)]
+[DefaultExecutionOrder(-95)]   // CameraFollow(-100) 다음, CameraZoneClamp(-90) 전 → 기둥 구역 막기(사진 4 왼쪽 벽)가 마지막에 적용됨
 public class CameraAirClamp : MonoBehaviour
 {
     [Tooltip("빈 공간 끝에서 이만큼(칸)까지만 땅 속을 보여 줌")]

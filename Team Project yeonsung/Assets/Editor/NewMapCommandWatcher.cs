@@ -48,6 +48,13 @@ public static class NewMapCommandWatcher
                 }
                 else if (line.StartsWith("menu ")) EditorApplication.ExecuteMenuItem(line.Substring(5));
                 else if (line == "save") EditorSceneManager.SaveOpenScenes();
+                else if (line.StartsWith("open "))
+                {
+                    // 씬 열기 (지금 씬에 저장 안 된 변경이 있으면 열지 않음 → 사용자가 고친 것을 잃지 않게)
+                    if (EditorApplication.isPlaying) { Debug.LogWarning("[새맵 명령] Play 중이라 씬을 안 열었어요."); continue; }
+                    if (EditorSceneManager.GetActiveScene().isDirty) { Debug.LogWarning("[새맵 명령] 지금 씬(" + EditorSceneManager.GetActiveScene().name + ")에 저장 안 된 변경이 있어서 안 열었어요."); continue; }
+                    EditorSceneManager.OpenScene(line.Substring(5));
+                }
                 else if (line.StartsWith("pick "))
                 {
                     // 그 점을 덮는 그림 조각들 (그리는 순서와 함께)

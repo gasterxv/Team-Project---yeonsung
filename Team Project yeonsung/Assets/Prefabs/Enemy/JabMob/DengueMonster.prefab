@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3492859720984353035}
   - component: {fileID: -2141721429914866284}
   - component: {fileID: 5602908396005935725}
+  - component: {fileID: 7452063771272705658}
   m_Layer: 8
   m_Name: DengueMonster
   m_TagString: Untagged
@@ -116,6 +117,7 @@ MonoBehaviour:
   chaseFacingInterval: 2
   chaseStopGap: 0.2
   chaseResumeGap: 0.35
+  damageRecoveryFallback: 0.5
   recognitionSensor: {fileID: 1473976500014293510}
   attackRangeSensor: {fileID: 3565083628368622379}
   MonsterCurrentHP: 30
@@ -155,6 +157,8 @@ MonoBehaviour:
   damagedStateName: JabMob1Damaged
   deathStateName: JabMob1Die
   deathCleanupDelay: 1.5
+  attackReturnDuration: 0.35
+  attackStartMargin: 0
 --- !u!50 &3492859720984353035
 Rigidbody2D:
   serializedVersion: 5
@@ -250,6 +254,27 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 2.56, y: 1.8373142}
   m_EdgeRadius: 0
+--- !u!114 &7452063771272705658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7770212493554130551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58ea173a82dec5e4580d053ea52a064a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flashColor: {r: 1, g: 0.15, b: 0.15, a: 1}
+  flashTime: 0.08
+  flashCount: 2
+  effectSprite: {fileID: 0}
+  effectColor: {r: 1, g: 0.9, b: 0.85, a: 1}
+  effectColor2: {r: 1, g: 0.25, b: 0.3, a: 1}
+  sparks: 7
+  effectSize: 1.6
+  effectTime: 0.22
 --- !u!1001 &1022966709402534905
 PrefabInstance:
   m_ObjectHideFlags: 0

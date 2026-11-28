@@ -10,6 +10,10 @@ public class MonsterSpot : ResettableBehaviour
     public EnemyBase prefab;
     [Tooltip("켜면 처음엔 안 나오고, 매복 구역(AmbushZone)에 플레이어가 들어올 때 나옴")]
     public bool waitForAmbush;
+    [Tooltip("움직이는 발판 위에 나오는 몬스터면 그 발판 (발판과 같이 움직임). 이 자리는 발판의 자식으로 둠")]
+    public MovingPlatform ridePlatform;
+    [Tooltip("발판 위 몬스터의 순찰 거리 (발판 밖으로 걸어 나가지 않게 짧게)")]
+    public float ridePatrolRadius = 0.5f;
 
     EnemyBase instance;
     bool defeated;
@@ -49,6 +53,12 @@ public class MonsterSpot : ResettableBehaviour
         if (prefab == null) { Debug.LogWarning("[새맵] " + name + ": 몬스터 프리팹이 비어 있어요."); return; }
         instance = Instantiate(prefab, transform.position, Quaternion.identity);
         instance.UseSpawnPointManagement();   // 카메라에서 멀어져도 사라지지 않게
+        if (ridePlatform != null)
+        {
+            instance.gameObject.AddComponent<PlatformRider>().platform = ridePlatform;
+            System.Reflection.FieldInfo f = typeof(EnemyBase).GetField("patrolRadius", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (f != null) f.SetValue(instance, Mathf.Max(0.1f, ridePatrolRadius));
+        }
         spawned = true;
         defeated = false;
     }

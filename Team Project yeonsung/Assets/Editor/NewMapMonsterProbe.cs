@@ -49,6 +49,76 @@ public static class NewMapMonsterProbe
         Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험 타격: {best.name}#{best.GetInstanceID()} (거리 {bd:0.0}) → 상태 {best.CurrentState}");
     }
 
+    // 보스 한 대 때리기 (플레이어 공격과 같은 함수). 3번 맞으면 보스가 전투를 시작함
+    [MenuItem("Tools/새맵/테스트 이동/보스 한 대 때리기 (10)")]
+    static void HitBoss()
+    {
+        BossController b = Object.FindFirstObjectByType<BossController>();
+        if (b == null) { Debug.Log("[몬스터 기록] 보스 없음"); return; }
+        b.NotifyPlayerAttack(10);
+        Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험: 보스 타격 → 상태 {b.CurrentState}, 체력 {b.CurrentHP}");
+    }
+
+    // Temp/teleport.txt 위치에서 가장 가까운 움직이는 발판 위로 플레이어를 옮김
+    [MenuItem("Tools/새맵/테스트 이동/가까운 움직이는 발판 위로 (Temp-teleport.txt)")]
+    static void OntoMovingPlatform()
+    {
+        PlayerController p = Object.FindFirstObjectByType<PlayerController>();
+        string file = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "Temp", "teleport.txt");
+        if (p == null || !System.IO.File.Exists(file)) return;
+        string[] v = System.IO.File.ReadAllText(file).Trim().Split(' ');
+        Vector2 want = new Vector2(float.Parse(v[0]), float.Parse(v[1]));
+        float above = v.Length >= 3 ? float.Parse(v[2]) : 0.3f;   // 세 번째 값: 발판 윗면에서 얼마나 위에 놓을지 (기본 0.3 = 바로 위에 섬)
+        Collider2D best = null; float bd = float.MaxValue;
+        foreach (MovingPlatform m in Object.FindObjectsByType<MovingPlatform>(FindObjectsSortMode.None))
+        {
+            Collider2D c = m.GetComponent<Collider2D>();
+            if (c == null) continue;
+            float d = Vector2.Distance(c.bounds.center, want);
+            if (d < bd) { bd = d; best = c; }
+        }
+        if (best == null) return;
+        Rigidbody2D rb = p.GetComponent<Rigidbody2D>();
+        Vector2 to = new Vector2(best.bounds.center.x, best.bounds.max.y + above);
+        if (rb != null) { rb.position = to; rb.linearVelocity = Vector2.zero; }
+        p.transform.position = to;
+        Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험: 움직이는 발판 '{best.name}' 위로 ({to.x:0.0}, {to.y:0.0})");
+    }
+
+    // 움직이는 발판 위(Temp/teleport.txt의 세 번째 값 높이)에 놓고 0.12초 뒤 C — 발판 위에서 C를 쓴 상황을 정확한 타이밍으로 재현
+    static float specialAt = -1f;
+    [MenuItem("Tools/새맵/테스트 이동/움직이는 발판 위에서 C 시험")]
+    static void PlatformDiveTest()
+    {
+        OntoMovingPlatform();
+        specialAt = Time.time + 0.12f;
+        EditorApplication.update -= SpecialTick;
+        EditorApplication.update += SpecialTick;
+    }
+    static void SpecialTick()
+    {
+        if (!EditorApplication.isPlaying) { EditorApplication.update -= SpecialTick; return; }
+        if (specialAt >= 0f && Time.time >= specialAt) { specialAt = -1f; EditorApplication.update -= SpecialTick; StartSpecial(); }
+    }
+
+    // 때리고 잠깐 뒤 일시정지 (짧은 피격 이펙트를 화면으로 확인하려고). 다시 움직이려면 '일시정지 풀기'
+    static float pauseAt = -1f;
+    [MenuItem("Tools/새맵/테스트 이동/가장 가까운 몬스터 때리고 0.06초 뒤 멈춤")]
+    static void HitAndPause()
+    {
+        HitNearest();
+        pauseAt = Time.time + 0.06f;
+        EditorApplication.update -= PauseTick;
+        EditorApplication.update += PauseTick;
+    }
+    static void PauseTick()
+    {
+        if (!EditorApplication.isPlaying) { EditorApplication.update -= PauseTick; return; }
+        if (pauseAt >= 0f && Time.time >= pauseAt) { EditorApplication.isPaused = true; pauseAt = -1f; EditorApplication.update -= PauseTick; }
+    }
+    [MenuItem("Tools/새맵/테스트 이동/일시정지 풀기")]
+    static void Unpause() { EditorApplication.isPaused = false; }
+
     // F 키와 같은 함수(HealPotionUse)로 회복 캡슐 사용
     [MenuItem("Tools/새맵/테스트 이동/회복 캡슐 사용 (F와 같음)")]
     static void UseCapsule()

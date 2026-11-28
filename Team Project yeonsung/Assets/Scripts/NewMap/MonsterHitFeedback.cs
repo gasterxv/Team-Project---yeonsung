@@ -1,0 +1,203 @@
+using System.Collections;
+using System.Reflection;
+using UnityEngine;
+
+// 몬스터가 맞을 때마다 빨갛게 반짝이고(감염핵 HitFlash처럼) 맞은 자리에 불꽃이 퍼지는 피격 이펙트를 보여 줍니다.
+// 몬스터 프리팹(뎅기·간염)에 붙임. 팀원 EnemyBase·JabMob은 고치지 않고, 체력(MonsterCurrentHP)이 줄어든 순간을 봐서 동작.
+// (공격 판정 닿음으로 판단하면 몬스터의 큰 인식 범위에 플레이어 공격이 닿아도 반짝여서, 체력 변화로 판단함)
+// 이펙트 그림은 코드로 만든 임시 그림 (나중에 작가님 이펙트가 오면 effectSprite에 넣으면 그 그림을 씀)
+public class MonsterHitFeedback : MonoBehaviour
+{
+    public Color flashColor = new Color(1f, 0.15f, 0.15f);
+    [Tooltip("빨갛게 보이는 시간(초)")]
+    public float flashTime = 0.08f;
+    [Tooltip("반짝이는 횟수")]
+    public int flashCount = 2;
+
+    [Header("피격 이펙트")]
+    [Tooltip("비워 두면 코드로 만든 불꽃 그림을 씀")]
+    public Sprite effectSprite;
+    public Color effectColor = new Color(1f, 0.9f, 0.85f);
+    public Color effectColor2 = new Color(1f, 0.25f, 0.3f);
+    [Tooltip("불꽃 줄기 수")]
+    public int sparks = 7;
+    [Tooltip("이펙트 크기(칸)")]
+    public float effectSize = 1.6f;
+    [Tooltip("이펙트 시간(초)")]
+    public float effectTime = 0.22f;
+
+    static readonly FieldInfo HpField = typeof(EnemyBase).GetField("MonsterCurrentHP", BindingFlags.Instance | BindingFlags.NonPublic);
+    EnemyBase mob;
+    SpriteRenderer[] renderers;
+    Color[] baseColors;
+    int lastHp = int.MinValue;
+    Coroutine flashing;
+
+    void Awake()
+    {
+        mob = GetComponent<EnemyBase>();
+        renderers = GetComponentsInChildren<SpriteRenderer>(true);
+        baseColors = new Color[renderers.Length];
+        for (int i = 0; i < renderers.Length; i++) baseColors[i] = renderers[i].color;
+    }
+
+    void OnEnable() { lastHp = ReadHp(); }
+
+    int ReadHp() { return mob != null && HpField != null ? (int)HpField.GetValue(mob) : 0; }
+
+    void LateUpdate()
+    {
+        if (mob == null) return;
+        int hp = ReadHp();
+        if (lastHp != int.MinValue && hp < lastHp) OnHit();
+        lastHp = hp;
+    }
+
+    void OnHit()
+    {
+        if (flashing != null) { StopCoroutine(flashing); SetTint(false); }
+        flashing = StartCoroutine(Flash());
+        SpawnEffect(CenterOf());
+    }
+
+    Vector3 CenterOf()
+    {
+        foreach (Collider2D c in GetComponents<Collider2D>())
+            if (!c.isTrigger && c.enabled) return c.bounds.center;
+        // 죽으면서 몸 충돌이 꺼진 경우: 그림 가운데
+        foreach (SpriteRenderer r in renderers)
+            if (r != null && r.enabled && r.sprite != null) return r.bounds.center;
+        return transform.position;
+    }
+
+    IEnumerator Flash()
+    {
+        for (int k = 0; k < Mathf.Max(1, flashCount); k++)
+        {
+            SetTint(true);
+            yield return new WaitForSeconds(flashTime);
+            SetTint(false);
+            yield return new WaitForSeconds(flashTime * 0.7f);
+        }
+        flashing = null;
+    }
+
+    void SetTint(bool red)
+    {
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null) continue;
+            Color c = red ? flashColor : baseColors[i];
+            c.a = renderers[i].color.a;
+            renderers[i].color = c;
+        }
+    }
+
+    void OnDisable()
+    {
+        if (renderers != null) SetTint(false);
+        flashing = null;
+    }
+
+    // ---------------- 피격 이펙트 (불꽃이 퍼졌다 사라짐) ----------------
+    static Sprite sparkSprite, ringSprite;
+
+    void SpawnEffect(Vector3 at)
+    {
+        if (sparkSprite == null) MakeSprites();
+        int order = 0;
+        foreach (SpriteRenderer r in renderers) if (r != null) order = Mathf.Max(order, r.sortingOrder);
+        int layer = renderers.Length > 0 && renderers[0] != null ? renderers[0].sortingLayerID : 0;
+
+        GameObject root = new GameObject("피격 이펙트");
+        root.transform.position = new Vector3(at.x, at.y, 0f);
+        HitBurst burst = root.AddComponent<HitBurst>();
+        burst.life = effectTime;
+        // 가운데 번쩍
+        burst.Add(MakePart(root.transform, effectSprite != null ? effectSprite : ringSprite, effectColor, layer, order + 2), Vector2.zero, 0f, effectSize * 0.5f, effectSize * 1.1f);
+        // 퍼지는 불꽃 줄기
+        float start = Random.Range(0f, 360f);
+        for (int i = 0; i < sparks; i++)
+        {
+            float ang = start + i * 360f / sparks + Random.Range(-12f, 12f);
+            Vector2 dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
+            SpriteRenderer s = MakePart(root.transform, sparkSprite, i % 2 == 0 ? effectColor : effectColor2, layer, order + 1);
+            s.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+            burst.Add(s, dir * effectSize * Random.Range(0.55f, 0.75f), ang, effectSize * 0.5f, effectSize * 0.8f);
+        }
+    }
+
+    static SpriteRenderer MakePart(Transform parent, Sprite sprite, Color color, int layer, int order)
+    {
+        GameObject g = new GameObject("조각");
+        g.transform.SetParent(parent, false);
+        SpriteRenderer r = g.AddComponent<SpriteRenderer>();
+        r.sprite = sprite;
+        r.color = color;
+        r.sortingLayerID = layer;
+        r.sortingOrder = order;
+        return r;
+    }
+
+    static void MakeSprites()
+    {
+        // 불꽃 줄기: 가로로 긴 마름모 (가운데 밝고 끝으로 갈수록 투명)
+        const int W = 64, H = 26;   // 굵게 (11-29: 너무 가늘어서)
+        Texture2D t = new Texture2D(W, H, TextureFormat.RGBA32, false);
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float u = Mathf.Abs((x + 0.5f) / W * 2f - 1f), v = Mathf.Abs((y + 0.5f) / H * 2f - 1f);
+                float a = Mathf.Clamp01(1f - (u + v * 1.2f));
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a * a * 1.4f));
+            }
+        t.Apply();
+        sparkSprite = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), W);   // 가로 1칸
+        // 가운데 번쩍: 부드러운 동그라미
+        const int R = 64;
+        Texture2D c = new Texture2D(R, R, TextureFormat.RGBA32, false);
+        for (int y = 0; y < R; y++)
+            for (int x = 0; x < R; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(R * 0.5f, R * 0.5f)) / (R * 0.5f);
+                float a = Mathf.Clamp01(1f - d);
+                c.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+            }
+        c.Apply();
+        ringSprite = Sprite.Create(c, new Rect(0, 0, R, R), new Vector2(0.5f, 0.5f), R);   // 지름 1칸
+    }
+}
+
+// 피격 이펙트 조각들을 바깥으로 밀고 커졌다가 흐려지게 한 뒤 지움
+public class HitBurst : MonoBehaviour
+{
+    public float life = 0.22f;
+    readonly System.Collections.Generic.List<SpriteRenderer> parts = new System.Collections.Generic.List<SpriteRenderer>();
+    readonly System.Collections.Generic.List<Vector2> moves = new System.Collections.Generic.List<Vector2>();
+    readonly System.Collections.Generic.List<Vector2> sizes = new System.Collections.Generic.List<Vector2>();
+    readonly System.Collections.Generic.List<Color> colors = new System.Collections.Generic.List<Color>();
+    float t;
+
+    public void Add(SpriteRenderer r, Vector2 move, float angle, float size0, float size1)
+    {
+        parts.Add(r); moves.Add(move); sizes.Add(new Vector2(size0, size1)); colors.Add(r.color);
+        r.transform.localScale = Vector3.one * size0;
+    }
+
+    void Update()
+    {
+        t += Time.deltaTime;
+        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, life));
+        float ease = 1f - (1f - k) * (1f - k);
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (parts[i] == null) continue;
+            parts[i].transform.localPosition = moves[i] * ease;
+            float s = Mathf.Lerp(sizes[i].x, sizes[i].y, ease);
+            bool spark = moves[i] != Vector2.zero;
+            parts[i].transform.localScale = spark ? new Vector3(s, s * (1f - k * 0.7f), 1f) : Vector3.one * s;
+            Color c = colors[i]; c.a *= 1f - k; parts[i].color = c;
+        }
+        if (k >= 1f) Destroy(gameObject);
+    }
+}

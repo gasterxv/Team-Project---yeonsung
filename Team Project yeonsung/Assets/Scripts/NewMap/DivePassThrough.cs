@@ -104,6 +104,47 @@ public class DivePassThrough : MonoBehaviour
         }
 
         SetIgnore(slamming || PlayerStateReader.IsDiving(player));
+        FollowPlatformDuringDive();
+    }
+
+    // ---- 움직이는 발판 위에서 C를 쓰면 발판과 같이 움직임 ----
+    // C는 0.25초 공중에 멈췄다가 떨어지는데, 그동안 혈소판이 옆으로 움직여서 발 밑에서 빠져나가
+    // 발판을 뚫은 것처럼 혈류에 떨어졌음 (11-29 위쪽 혈류 복도). → C를 누른 순간 발 밑(아래 8칸 안)에 움직이는 발판이 있으면
+    // 착지할 때까지 그 발판이 움직인 만큼 플레이어도 옆으로 옮김
+    MovingPlatform followPlatform;
+    Vector2 followLast;
+    bool wasSpecial;
+
+    void FollowPlatformDuringDive()
+    {
+        bool special = PlayerStateReader.IsSpecialAttacking(player);
+        bool landing = PlayerStateReader.IsSpecialLanding(player);
+        if (special && !wasSpecial) followPlatform = PlatformBelow();
+        wasSpecial = special;
+        if (!special || landing || followPlatform == null) { if (!special) followPlatform = null; return; }
+
+        Vector2 now = followPlatform.transform.position;
+        Vector2 delta = now - followLast;
+        followLast = now;
+        if (Mathf.Abs(delta.x) < 0.0001f) return;
+        Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
+        if (rb != null) rb.position += new Vector2(delta.x, 0f);
+    }
+
+    MovingPlatform PlatformBelow()
+    {
+        Collider2D body = null;
+        foreach (Collider2D c in playerBodies) if (c != null && !c.isTrigger) { body = c; break; }
+        if (body == null) return null;
+        Vector2 from = new Vector2(body.bounds.center.x, body.bounds.min.y - 0.05f);
+        foreach (RaycastHit2D hit in Physics2D.RaycastAll(from, Vector2.down, 8f))
+        {
+            if (hit.collider == null || hit.collider.isTrigger || hit.collider.GetComponentInParent<PlayerController>() != null) continue;
+            MovingPlatform m = hit.collider.GetComponent<MovingPlatform>();
+            if (m != null) { followLast = m.transform.position; return m; }
+            return null;   // 처음 만난 게 움직이는 발판이 아니면 안 따라감
+        }
+        return null;
     }
 
     void SetIgnore(bool on)
