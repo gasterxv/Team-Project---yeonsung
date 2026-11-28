@@ -1,12 +1,15 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class CheckPoint : MonoBehaviour
 {
-    [Header("체크포인트 설정")]
-    public bool checkPointSpot = false;     // true인 체크포인트에서 부활합니다.
-    public bool activateOnTouch = true;     // 플레이어가 닿으면 이 체크포인트를 새 부활 지점으로 삼음
+    private static readonly HashSet<string> PlayedCheckpointSoundKeys = new HashSet<string>();
 
-    void OnTriggerEnter2D(Collider2D other)
+    [Header("Checkpoint Settings")]
+    public bool checkPointSpot = false;
+    public bool activateOnTouch = true;
+
+    private void OnTriggerEnter2D(Collider2D other)
     {
         if (!activateOnTouch)
         {
@@ -21,9 +24,13 @@ public class CheckPoint : MonoBehaviour
         Activate();
     }
 
-    // 이 체크포인트만 true로 만들고 나머지는 false로 만듭니다.
     public void Activate()
     {
+        if (PlayedCheckpointSoundKeys.Add(GetCheckpointSoundKey()))
+        {
+            PlayActivationSound();
+        }
+
         CheckPoint[] all = FindObjectsByType<CheckPoint>(FindObjectsSortMode.None);
         foreach (CheckPoint checkPoint in all)
         {
@@ -31,14 +38,49 @@ public class CheckPoint : MonoBehaviour
         }
 
         checkPointSpot = true;
-
-        // 씬을 다시 불러와도 부활 위치를 기억하도록 GameFlowManager에 위치를 저장합니다.
         GameFlowManager.RememberCheckPoint(transform.position);
-        Debug.Log("체크포인트 저장!");
+        Debug.Log("Checkpoint saved!");
     }
 
-    // 이미지가 없어도 Scene 화면에서 위치를 볼 수 있게 표시합니다. (초록 = 활성, 회색 = 비활성)
-    void OnDrawGizmos()
+    private string GetCheckpointSoundKey()
+    {
+        string scenePath = gameObject.scene.path;
+        if (string.IsNullOrEmpty(scenePath))
+        {
+            scenePath = gameObject.scene.name;
+        }
+
+        string hierarchyPath = string.Empty;
+        Transform current = transform;
+        while (current != null)
+        {
+            hierarchyPath = current.GetSiblingIndex() + "/" + hierarchyPath;
+            current = current.parent;
+        }
+
+        return scenePath + "|" + hierarchyPath;
+    }
+
+    private void PlayActivationSound()
+    {
+        AudioClip clip = Resources.Load<AudioClip>("사운드/Object/체크포인트활성화");
+        if (clip == null)
+        {
+            Debug.LogWarning("Checkpoint activation sound was not found.", this);
+            return;
+        }
+
+        SoundManager soundManager = SoundManager.Instance;
+        if (soundManager == null)
+        {
+            GameObject soundManagerObject = new GameObject("SoundManager");
+            soundManager = soundManagerObject.AddComponent<SoundManager>();
+        }
+
+        soundManager.PlaySE(clip, 1.7f);
+    }
+
+    private void OnDrawGizmos()
     {
         Gizmos.color = checkPointSpot ? Color.green : Color.gray;
         Gizmos.DrawWireSphere(transform.position, 0.4f);

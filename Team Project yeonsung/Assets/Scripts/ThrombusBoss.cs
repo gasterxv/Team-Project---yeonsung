@@ -17,6 +17,14 @@ public class BossController : MonoBehaviour
     [SerializeField] private Collider2D playerBodyCollider;
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private bool spriteFacesRight = true;
+    [Header("보스 사운드")]
+    [SerializeField] private AudioClip movementLandingSound;
+    [SerializeField] private AudioClip dashSound;
+    [SerializeField] private AudioClip hitSound;
+    [SerializeField] private AudioClip deathSound;
+    [SerializeField] private AudioClip deathSound2;
+    [SerializeField] private AudioClip stunSound;
+    [SerializeField] private AudioClip slamAttackSound;
     [Header("센서")]
     [SerializeField] private BossSensor pattern1Sensor;
     [SerializeField] private BossSensor bodySensor;
@@ -100,6 +108,13 @@ public class BossController : MonoBehaviour
 
     private void Awake()
     {
+        if (movementLandingSound == null) movementLandingSound = Resources.Load<AudioClip>("사운드/Boss/보스이동(착지음)");
+        if (hitSound == null) hitSound = Resources.Load<AudioClip>("사운드/Boss/보스히트");
+        if (dashSound == null) dashSound = Resources.Load<AudioClip>("사운드/Boss/보스돌진음");
+        if (deathSound == null) deathSound = Resources.Load<AudioClip>("사운드/Boss/보스죽음");
+        if (deathSound2 == null) deathSound2 = Resources.Load<AudioClip>("사운드/Boss/보스죽음2");
+        if (stunSound == null) stunSound = Resources.Load<AudioClip>("사운드/Boss/보스스턴");
+        if (slamAttackSound == null) slamAttackSound = Resources.Load<AudioClip>("사운드/Boss/보스내려찍기공격");
         if (body == null) body = GetComponent<Rigidbody2D>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         if (animator == null && spriteRenderer != null)
@@ -129,6 +144,27 @@ public class BossController : MonoBehaviour
                 enabled = false;
             }
         }
+    }
+
+    private void PlayBossSound(AudioClip clip)
+    {
+        if (clip == null) return;
+
+        SoundManager soundManager = SoundManager.Instance;
+        if (soundManager == null)
+        {
+            GameObject soundManagerObject = new GameObject("SoundManager");
+            soundManager = soundManagerObject.AddComponent<SoundManager>();
+        }
+
+        soundManager.PlaySE(clip);
+    }
+
+    private void PlayRandomDeathSound()
+    {
+        AudioClip selected = Random.Range(0, 2) == 0 ? deathSound : deathSound2;
+        if (selected == null) selected = deathSound != null ? deathSound : deathSound2;
+        PlayBossSound(selected);
     }
 
     private void Start()
@@ -302,6 +338,7 @@ public class BossController : MonoBehaviour
             if (!hasLeftGround || body.linearVelocity.y > 0f || !grounded) return;
             isWalkJumping = false;
             StopHorizontal();
+            PlayBossSound(movementLandingSound);
             jumpWaitRemaining = jumpWaitTime;
             UpdateFacing();
             PlayAnimation(Idle);
@@ -357,6 +394,7 @@ public class BossController : MonoBehaviour
         if (!hasLeftGround || !grounded) return;
         StopHorizontal();
         phase = PatternPhase.Recovery;
+        PlayBossSound(slamAttackSound);
         PlayAnimation(P1Land, true);
     }
 
@@ -375,6 +413,7 @@ public class BossController : MonoBehaviour
             if (!IsGrounded()) return;
             phase = PatternPhase.Active;
             PlayAnimation(P2Roll);
+            PlayBossSound(dashSound);
             body.linearVelocity = new Vector2(pattern2Direction * pattern2DashSpeed, body.linearVelocity.y);
         }
         else if (phase == PatternPhase.Recovery) OnPattern2End();
@@ -390,6 +429,7 @@ public class BossController : MonoBehaviour
         StopHorizontal();
         phase = PatternPhase.Recovery;
         phaseRemaining = pattern2StopDuration;
+        PlayBossSound(stunSound);
         PlayAnimation(P2Stop, true);
         SetFacing(-pattern2Direction);
     }
@@ -450,6 +490,7 @@ public class BossController : MonoBehaviour
             }
         }
         if (normal.sqrMagnitude < 0.5f) return;
+        PlayBossSound(movementLandingSound);
         bool floor = normal.y > 0.5f && incoming.y < 0f;
         bool ceiling = normal.y < -0.5f && incoming.y > 0f;
 
@@ -536,6 +577,7 @@ public class BossController : MonoBehaviour
     {
         if (!enabled || currentState == BossState.Death || damageValue <= 0) return;
         if (currentHP <= 0) { ChangeState(BossState.Death); return; }
+        PlayBossSound(hitSound);
         if (currentState == BossState.Waiting)
         {
             waitingHitCount++;
@@ -554,6 +596,7 @@ public class BossController : MonoBehaviour
         body.constraints = RigidbodyConstraints2D.FreezeAll;
         foreach (Collider2D collider in body.GetComponentsInChildren<Collider2D>(true))
             if (collider.attachedRigidbody == body) collider.isTrigger = true;
+        PlayRandomDeathSound();
         PlayAnimation(Dead, true);
         // 삭제되기 전에 보스방에 처치를 알립니다.
         Defeated?.Invoke();

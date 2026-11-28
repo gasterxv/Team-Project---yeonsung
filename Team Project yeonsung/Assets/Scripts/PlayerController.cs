@@ -17,6 +17,22 @@ public class PlayerController : MonoBehaviour
     public KeyCode moveRightKey = KeyCode.RightArrow; // 오른쪽 이동 키 (오른쪽 화살표)
     public float moveSpeed = 5f;
 
+    [Header("이동 사운드")]
+    [SerializeField] private AudioClip movementSound;
+    private float nextMovementSoundTime;
+
+    [Header("공격 사운드")]
+    [SerializeField] private AudioClip normalAttackSound;
+    [SerializeField] private AudioClip specialAttackSound;
+
+    [Header("플레이어 동작 사운드")]
+    [SerializeField] private AudioClip dashSound;
+    [SerializeField] private AudioClip damageSound;
+    [SerializeField] private AudioClip deathSound;
+    [SerializeField] private AudioClip jumpSound;
+    [SerializeField] private AudioClip landingSound;
+    [SerializeField] private AudioClip healSound;
+
     [Header("점프 설정")]
     public KeyCode jumpKey = KeyCode.UpArrow;   // 점프 키 (위 방향키)
     public float jumpForce = 7f;
@@ -106,6 +122,7 @@ public class PlayerController : MonoBehaviour
     private SpecialPhase specialPhase;
     private float specialElapsed, specialSlideX, specialDriftDirection, landingRemaining;
     private bool isGrounded;
+    private bool landingSoundPending;
     private bool isAttacking;
     private int facingDir = 1;              // 1 = 오른쪽, -1 = 왼쪽
     private float defaultGravity;           // 원래 중력 값 (사망 시 복구용)
@@ -181,6 +198,43 @@ public class PlayerController : MonoBehaviour
         animator = GetComponent<Animator>();
         isMovingHash = Animator.StringToHash(isMovingParam);
         col = GetComponent<Collider2D>();
+
+        if (movementSound == null)
+        {
+            movementSound = Resources.Load<AudioClip>("사운드/Player/플레이어좌우이동");
+        }
+        if (normalAttackSound == null)
+        {
+            normalAttackSound = Resources.Load<AudioClip>("사운드/Player/플레이어일반공격");
+        }
+        if (specialAttackSound == null)
+        {
+            specialAttackSound = Resources.Load<AudioClip>("사운드/Player/플레이어특수공격");
+        }
+        if (dashSound == null)
+        {
+            dashSound = Resources.Load<AudioClip>("사운드/Player/플레이어대쉬");
+        }
+        if (damageSound == null)
+        {
+            damageSound = Resources.Load<AudioClip>("사운드/Player/플레이어피격");
+        }
+        if (deathSound == null)
+        {
+            deathSound = Resources.Load<AudioClip>("사운드/Player/플레이어죽음");
+        }
+        if (jumpSound == null)
+        {
+            jumpSound = Resources.Load<AudioClip>("사운드/Player/플레이어점프");
+        }
+        if (landingSound == null)
+        {
+            landingSound = Resources.Load<AudioClip>("사운드/Player/플레이어착지");
+        }
+        if (healSound == null)
+        {
+            healSound = Resources.Load<AudioClip>("사운드/Player/플레이어회복");
+        }
 
         defaultGravity = rb.gravityScale;
         defaultCollisionMode = rb.collisionDetectionMode;
@@ -298,6 +352,8 @@ public class PlayerController : MonoBehaviour
             {
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
                 isGrounded = false;
+                landingSoundPending = true;
+                PlaySoundEffect(jumpSound);
             }
             // 동시에 누르면 대시 > 일반공격 > 낙하공격 순서로 하나만 실행합니다.
             if (dashRequested) TryStartDash();
@@ -320,6 +376,45 @@ public class PlayerController : MonoBehaviour
     void LateUpdate()
     {
         UpdateAnimation();
+        UpdateMovementSound();
+    }
+
+    void UpdateMovementSound()
+    {
+        bool isWalking = Time.timeScale > 0f
+                         && !isDead
+                         && !isKnockedBack
+                         && !isDashing
+                         && !isSpecialAttacking
+                         && !isAttacking
+                         && isGrounded
+                         && Mathf.Abs(moveInput) > 0.01f;
+
+        if (!isWalking || movementSound == null || Time.time < nextMovementSoundTime)
+        {
+            return;
+        }
+
+        PlaySoundEffect(movementSound);
+        // 한 발소리가 끝난 뒤 다음 소리를 재생해 겹치지 않게 합니다.
+        nextMovementSoundTime = Time.time + Mathf.Max(movementSound.length, 0.1f);
+    }
+
+    void PlaySoundEffect(AudioClip clip)
+    {
+        if (clip == null)
+        {
+            return;
+        }
+
+        SoundManager soundManager = SoundManager.Instance;
+        if (soundManager == null)
+        {
+            GameObject soundManagerObject = new GameObject("SoundManager");
+            soundManager = soundManagerObject.AddComponent<SoundManager>();
+        }
+
+        soundManager.PlaySE(clip);
     }
 
     void UpdateAnimation()
@@ -401,6 +496,12 @@ public class PlayerController : MonoBehaviour
         currentHealth = Mathf.Max(0, currentHealth - 1);
         Debug.Log("플레이어 피격! 체력 한 칸 사라짐 / 남은 칸: " + currentHealth + " / " + maxHearts);
 
+        // 마지막 체력 칸을 잃으면 피격음 대신 사망음만 재생합니다.
+        if (currentHealth > 0)
+        {
+            PlaySoundEffect(damageSound);
+        }
+
         // TODO: 애니메이션 작업 후 여기에 animator.SetTrigger("Hurt"); 추가 예정
 
         if (currentHealth <= 0)
@@ -421,7 +522,12 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        int healthBefore = currentHealth;
         currentHealth = Mathf.Min(maxHearts, currentHealth + Mathf.Max(0, amount));
+        if (currentHealth > healthBefore)
+        {
+            PlaySoundEffect(healSound);
+        }
         Debug.Log("체력 회복! 남은 칸: " + currentHealth + " / " + maxHearts);
     }
 
@@ -438,6 +544,7 @@ public class PlayerController : MonoBehaviour
         currentHealth = maxHearts;
         remainingHealPotion = maxRemainingHealPotion;
         isDead = false;
+        landingSoundPending = false;
         Debug.Log("부활! 체력 칸: " + currentHealth + " / " + maxHearts + ", 회복약: " + remainingHealPotion + " / " + maxRemainingHealPotion);
     }
 
@@ -495,6 +602,8 @@ public class PlayerController : MonoBehaviour
 
         isDead = true;
         isKnockedBack = false;
+        landingSoundPending = false;
+        PlaySoundEffect(deathSound);
         Debug.Log("플레이어 사망!");
 
         // 1) 모든 조작 비활성화: 진행 중이던 대쉬, 공격, 특수공격, 깜빡임을 멈추고 상태를 정리
@@ -555,6 +664,7 @@ public class PlayerController : MonoBehaviour
     void StartDashPhysics()
     {
         isDashing = true;
+        PlaySoundEffect(dashSound);
         nextDashTime = Time.fixedTime + Mathf.Max(0f, dashCooldown);
         if (!isGrounded) airDashUsed = true;
         dashDirection = facingDir;
@@ -591,6 +701,7 @@ public class PlayerController : MonoBehaviour
     {
         isAttacking = true;
         attackHitSet.Clear();
+        PlaySoundEffect(normalAttackSound);
         Debug.Log("공격 시작!");
 
         // TODO: 애니메이션 작업 후 여기에 animator.SetTrigger("Attack"); 추가 예정
@@ -822,6 +933,7 @@ public class PlayerController : MonoBehaviour
     void StartSpecialPhysics(float driftInput)
     {
         isSpecialAttacking = true;
+        PlaySoundEffect(specialAttackSound);
         isSpecialInvincible = true;
         isDiving = false;
         diveLanded = false;
@@ -1026,6 +1138,22 @@ public class PlayerController : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Ground"))
         {
+            bool touchedTopSurface = false;
+            foreach (ContactPoint2D contact in collision.contacts)
+            {
+                if (contact.normal.y > 0.5f)
+                {
+                    touchedTopSurface = true;
+                    break;
+                }
+            }
+
+            if (landingSoundPending && touchedTopSurface)
+            {
+                landingSoundPending = false;
+                PlaySoundEffect(landingSound);
+            }
+
             isGrounded = true;
             airDashUsed = false;
         }
