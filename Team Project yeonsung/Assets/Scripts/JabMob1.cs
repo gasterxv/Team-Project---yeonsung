@@ -60,11 +60,37 @@ public class JabMob1 : EnemyBase
         base.FixedUpdate();
     }
 
-    // 몸을 통과하게 되면서, 플레이어가 몸 안에 겹쳐 서 있으면 앞쪽 공격 센서에 안 잡혀 공격하지 않던 것
-    // → 몸이 겹쳐 있어도 공격 범위로 봄
+    // [버그 수정] 공격 시작 여부를 '실제 공격 박스가 생길 자리에 플레이어가 있는지'로 판단
+    // - 공격 범위 센서는 몸 왼쪽에 고정돼 있어서(그림만 뒤집힘) 왼쪽을 볼 땐 박스보다 멀리서 공격해 헛스윙,
+    //   오른쪽을 볼 땐 앞쪽을 거의 못 봐서 몸이 겹치기 전엔 공격을 안 했음
+    // - 몸을 통과하므로 플레이어가 몸 안에 겹쳐 있어도 공격 범위로 봄
+    [Tooltip("공격 박스 범위보다 이만큼 더 가까이 들어왔을 때 공격 시작 (0이면 박스에 닿으면 바로)")]
+    [SerializeField, Min(0f)] private float attackStartMargin = 0f;
+
     protected override bool IsWithinAttackRange(Collider2D target, bool sensorDetected)
     {
-        return sensorDetected || PlayerOverlapsBody();
+        if (target == null) return false;
+        if (PlayerOverlapsBody()) return true;
+        if (!TryGetAttackBoxBounds(out Bounds box)) return sensorDetected;
+        box.Expand(new Vector3(-2f * attackStartMargin, 0f, 0f));
+        return box.Intersects(target.bounds);
+    }
+
+    // 공격 박스가 생길 자리 (SpawnAttackBox와 같은 계산: 공격 위치를 바라보는 방향으로 뒤집음)
+    private bool TryGetAttackBoxBounds(out Bounds box)
+    {
+        box = default;
+        if (attackBoxPrefab == null || attackSpawnPoint == null) return false;
+        BoxCollider2D bc = attackBoxPrefab.GetComponent<BoxCollider2D>();
+        if (bc == null) return false;
+        Vector3 local = transform.InverseTransformPoint(attackSpawnPoint.position);
+        local.x = Mathf.Abs(local.x) * FacingDirection;
+        Vector3 world = transform.TransformPoint(local);
+        Vector3 scale = attackBoxPrefab.transform.localScale;
+        Vector2 size = Vector2.Scale(bc.size, new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y)));
+        Vector2 offset = Vector2.Scale(bc.offset, new Vector2(scale.x, scale.y));
+        box = new Bounds(world + (Vector3)offset, new Vector3(size.x, size.y, 10000f));   // z는 무시
+        return true;
     }
 
     private bool PlayerOverlapsBody()

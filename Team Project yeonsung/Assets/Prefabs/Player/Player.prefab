@@ -78,7 +78,7 @@ MonoBehaviour:
   commonHitboxOffset: {x: 1, y: 0}
   fallingHitboxPrefab: {fileID: 2478133817896214291, guid: 5ef000e3d80a2514aadb55f3d34f04c4, type: 3}
   fallingHitboxOffset: {x: 0, y: -0.3}
-  fallingHitboxLingerTime: 1
+  fallingHitboxLingerTime: 0.05
   showAttackEffect: 1
   attackEffectSprite: {fileID: 0}
   attackEffectColor: {r: 1, g: 0.9, b: 0.2, a: 0.6}

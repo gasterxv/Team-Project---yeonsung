@@ -50,15 +50,17 @@ public static class NewMapFixes1128
             r.sprite = sprite;
             r.drawMode = SpriteDrawMode.Simple;
             r.color = Color.white;
-            r.sortingOrder = old != null ? old.sortingOrder : 10;
-            r.sortingLayerID = old != null ? old.sortingLayerID : 0;
-            // 메인씬 크기 가로 4.94 × 세로 3.31. 그림의 받침 바닥(위에서 75%)이 땅(체크포인트 아래 끝)에 닿게
+            // 그리는 순서: 몬스터(Default 5)보다 뒤, 땅 그림(-10 이하)보다 앞 (11-28: 몬스터 앞에 그려지던 것 수정)
+            r.sortingLayerID = 0;
+            r.sortingOrder = 2;
+            // 메인씬 크기 가로 4.94 × 세로 3.31.
+            // 날개·몸통 밑면(그림 위에서 70%)이 땅 표면보다 살짝(0.12) 아래 → 받침만 땅에 닿아 떠 보이던 것 수정 (11-28)
             float w = 4.935484f, h = 3.3098917f;
             Vector2 native = sprite.bounds.size;
             art.localScale = new Vector3(w / native.x, h / native.y, 1f);
             BoxCollider2D box = cp.GetComponent<BoxCollider2D>();
             float bottomLocal = box != null ? box.offset.y - box.size.y * 0.5f : -0.75f;
-            art.localPosition = new Vector3(0f, bottomLocal + h * 0.252f - 0.05f, 0f);
+            art.localPosition = new Vector3(0f, bottomLocal + h * 0.20f - 0.12f, 0f);
             s += "  체크포인트 그림: " + cp.name + "\n";
         }
         return s;

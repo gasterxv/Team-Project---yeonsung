@@ -146,8 +146,8 @@ MonoBehaviour:
   verticalDespawnDistance: 0
   attackBoxPrefab: {fileID: 9199786445007790732, guid: d5018249a2c33414087a87b7194b2e34, type: 3}
   attackSpawnPoint: {fileID: 3971888258885223652}
-  attackBoxSpawnDelay: 0.3
-  attackBoxLifetime: 0.5
+  attackBoxSpawnDelay: 0.25
+  attackBoxLifetime: 0.25
   attackDuration: 1.8
   idleStateName: JabMob1Idle
   walkStateName: Jabmob1Walk

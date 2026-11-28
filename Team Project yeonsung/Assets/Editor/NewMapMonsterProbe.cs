@@ -57,6 +57,17 @@ public static class NewMapMonsterProbe
             if (n.isActiveAndEnabled) { n.HealPotionUse(); Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험: 회복 캡슐 사용 ({n.name})"); }
     }
 
+    // C 키와 같은 함수(TryStartSpecialAttack)로 특수공격 시작 (공중에 있을 때만 됨)
+    [MenuItem("Tools/새맵/테스트 이동/특수공격 시작 (C와 같음)")]
+    static void StartSpecial()
+    {
+        PlayerController p = Object.FindFirstObjectByType<PlayerController>();
+        if (p == null) return;
+        MethodInfo m = typeof(PlayerController).GetMethod("TryStartSpecialAttack", F);
+        m?.Invoke(p, null);
+        Debug.Log($"[몬스터 기록] {Time.time:0.00} 시험: 특수공격 시작 요청");
+    }
+
     static string Flags(PlayerController p)
     {
         object kb = typeof(PlayerController).GetField("isKnockedBack", F)?.GetValue(p);
