@@ -6,14 +6,14 @@ using UnityEngine;
 // - 매 프레임: 화면 안에서 플레이어와 이어진 빈 공간(지금 방)의 위·아래·왼·오른쪽 끝을 찾고, 화면이 그 끝에서 margin보다 더 땅 속을 보여 주면 안쪽으로 밀어 넣음
 //   (맨 아래 방의 바닥 밑, 맨 위 천장 위, 벽 너머). 방이 화면보다 좁으면 방 가운데에 맞춤
 // - 팀원 CameraFollow는 고치지 않음. CameraFollow(-100)·CameraZoneClamp(-90)가 옮긴 뒤에 위치만 한 번 더 맞춤
-// - 보이는 빈 공간이 바뀔 때 화면이 툭 튀지 않게, 밀어 넣는 움직임은 moveSpeed로 부드럽게
+// - 보이는 방이 바뀔 때 화면이 휙 움직이지 않게, 카메라가 갈 수 있는 범위를 moveSpeed(칸/초)로 천천히 옮김. 범위 안에서는 원래대로 따라감
 [DefaultExecutionOrder(-80)]
 public class CameraAirClamp : MonoBehaviour
 {
     [Tooltip("빈 공간 끝에서 이만큼(칸)까지만 땅 속을 보여 줌")]
     public float margin = 1.5f;
-    [Tooltip("밀어 넣는 빠르기 (칸/초). 빈 공간이 바뀔 때 화면이 툭 튀지 않게")]
-    public float moveSpeed = 25f;
+    [Tooltip("카메라가 갈 수 있는 범위가 바뀌는 빠르기 (칸/초). 작을수록 방이 바뀔 때 천천히 움직임")]
+    public float moveSpeed = 6f;
     [Tooltip("땅 블록 묶음 경로")]
     public string groundPath = "새맵_회색상자/땅";
 
@@ -108,22 +108,64 @@ public class CameraAirClamp : MonoBehaviour
         return true;
     }
 
+    // 카메라 중심이 갈 수 있는 범위 (지금 쓰는 값). 목표 범위로 천천히 옮겨 가서, 보이는 방이 바뀔 때 화면이 휙 움직이지 않음
+    float curXLo, curXHi, curYLo, curYHi;
+
     void LateUpdate()
     {
         if (solid == null || cam == null || !cam.orthographic) return;
         float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
         Vector3 cur = transform.position;
+
+        // 목표 범위: 지금 위치에서 보이는 방 기준 (밀어 넣으면 보이는 빈 공간이 바뀌므로 몇 번 반복)
         Vector2 p = cur;
-        for (int i = 0; i < 3; i++)   // 밀어 넣으면 보이는 빈 공간이 바뀌므로 몇 번 반복
+        float xLo = float.NegativeInfinity, xHi = float.PositiveInfinity, yLo = float.NegativeInfinity, yHi = float.PositiveInfinity;
+        for (int i = 0; i < 3; i++)
         {
             if (!AirBounds(p.x - halfW, p.x + halfW, p.y - halfH, p.y + halfH, out Rect air)) break;
-            float lo = air.xMin - margin + halfW, hi = air.xMax + margin - halfW;
-            p.x = lo > hi ? (air.xMin + air.xMax) * 0.5f : Mathf.Clamp(p.x, lo, hi);
-            lo = air.yMin - margin + halfH; hi = air.yMax + margin - halfH;
-            p.y = lo > hi ? (air.yMin + air.yMax) * 0.5f : Mathf.Clamp(p.y, lo, hi);
+            xLo = air.xMin - margin + halfW; xHi = air.xMax + margin - halfW;
+            if (xLo > xHi) xLo = xHi = (air.xMin + air.xMax) * 0.5f;   // 방이 화면보다 좁으면 가운데
+            yLo = air.yMin - margin + halfH; yHi = air.yMax + margin - halfH;
+            if (yLo > yHi) yLo = yHi = (air.yMin + air.yMax) * 0.5f;
+            p.x = Mathf.Clamp(p.x, xLo, xHi);
+            p.y = Mathf.Clamp(p.y, yLo, yHi);
         }
-        Vector3 goal = new Vector3(p.x, p.y, cur.z);
-        transform.position = snapNext ? goal : Vector3.MoveTowards(cur, goal, moveSpeed * Time.unscaledDeltaTime);
-        snapNext = false;
+        if (float.IsInfinity(xLo)) return;
+
+        if (snapNext)
+        {
+            curXLo = xLo; curXHi = xHi; curYLo = yLo; curYHi = yHi;
+            snapNext = false;
+        }
+        else
+        {
+            curXLo = Ease(curXLo, xLo); curXHi = Ease(curXHi, xHi);
+            curYLo = Ease(curYLo, yLo); curYHi = Ease(curYHi, yHi);
+        }
+        float x = curXLo > curXHi ? (curXLo + curXHi) * 0.5f : Mathf.Clamp(cur.x, curXLo, curXHi);
+        float y = curYLo > curYHi ? (curYLo + curYHi) * 0.5f : Mathf.Clamp(cur.y, curYLo, curYHi);
+
+        // 플레이어는 항상 화면 가장자리에서 keepPlayerInside칸 안쪽에 보이게 (범위가 천천히 바뀌는 동안 놓치지 않게)
+        if (player != null)
+        {
+            Vector2 pp = player.transform.position;
+            float kx = Mathf.Max(0f, halfW - keepPlayerInside), ky = Mathf.Max(0f, halfH - keepPlayerInside);
+            x = Mathf.Clamp(x, pp.x - kx, pp.x + kx);
+            y = Mathf.Clamp(y, pp.y - ky, pp.y + ky);
+        }
+        transform.position = new Vector3(x, y, cur.z);
+    }
+
+    [Tooltip("플레이어가 화면 가장자리에서 최소 이만큼(칸) 안쪽에 보이게")]
+    public float keepPlayerInside = 2f;
+    [Tooltip("범위가 이보다 많이(칸) 바뀌면(떨어지기·순간이동) 빨리 따라감")]
+    public float bigJump = 6f;
+
+    // 평소엔 moveSpeed(칸/초)로 천천히, 차이가 bigJump보다 크면 차이에 비례해 빠르게
+    float Ease(float from, float to)
+    {
+        float diff = Mathf.Abs(to - from);
+        float speed = diff > bigJump ? Mathf.Max(moveSpeed, diff * 3f) : moveSpeed;
+        return Mathf.MoveTowards(from, to, speed * Time.unscaledDeltaTime);
     }
 }

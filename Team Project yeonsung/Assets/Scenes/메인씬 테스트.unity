@@ -20616,7 +20616,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   margin: 1.5
-  moveSpeed: 25
+  moveSpeed: 6
   groundPath: "\uC0C8\uB9F5_\uD68C\uC0C9\uC0C1\uC790/\uB545"
 --- !u!1 &331154742
 GameObject:
@@ -43201,7 +43201,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: -1000
-  m_Sprite: {fileID: 21300000, guid: d379998f8b6508548bed0a01b88c0f1a, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5bf7c38a8c67434419d1bf173e480876, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -65796,7 +65796,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: -1001
-  m_Sprite: {fileID: 21300000, guid: d88132ba662f9954d89d6675d2ea08af, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b45ccfc9f5f80a64cbf2b31b806f0ac1, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
