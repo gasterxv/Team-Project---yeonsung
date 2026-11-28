@@ -86,6 +86,7 @@ public class CameraAirClamp : MonoBehaviour
                     { sx += dx; sy += dy; found = true; }
         if (!found) return false;
 
+        RefreshDoors();
         if (seen == null || seen.GetLength(0) != gw || seen.GetLength(1) != gh) seen = new bool[gw, gh];
         else for (int x = x0; x < x1; x++) for (int y = y0; y < y1; y++) seen[x, y] = false;
         int ax0 = sx, ax1 = sx, ay0 = sy, ay1 = sy;
@@ -99,13 +100,43 @@ public class CameraAirClamp : MonoBehaviour
             for (int k = 0; k < 4; k++)
             {
                 int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                if (nx < x0 || nx >= x1 || ny < y0 || ny >= y1 || seen[nx, ny] || solid[nx, ny]) continue;
+                if (nx < x0 || nx >= x1 || ny < y0 || ny >= y1 || seen[nx, ny] || solid[nx, ny] || DoorAt(nx, ny)) continue;
                 seen[nx, ny] = true;
                 queue.Enqueue(nx * gh + ny);
             }
         }
         air = Rect.MinMaxRect(minX + ax0 * Cell, minY + ay0 * Cell, minX + (ax1 + 1) * Cell, minY + (ay1 + 1) * Cell);
         return true;
+    }
+
+    // 닫힌 보스방 문(BossRoomDoor)도 벽처럼 봄 → 보스전 중에 문 너머(보스 전 방)가 화면에 안 보임 (11-29)
+    readonly List<Bounds> doors = new List<Bounds>();
+    BossRoomDoor[] doorObjects;
+    float nextDoorFind;
+
+    void RefreshDoors()
+    {
+        if (doorObjects == null || Time.unscaledTime >= nextDoorFind)
+        {
+            doorObjects = FindObjectsByType<BossRoomDoor>(FindObjectsSortMode.None);
+            nextDoorFind = Time.unscaledTime + 1f;
+        }
+        doors.Clear();
+        foreach (BossRoomDoor d in doorObjects)
+        {
+            if (d == null || !d.IsClosed) continue;
+            foreach (Collider2D c in d.GetComponentsInChildren<Collider2D>())
+                if (c.enabled) { Bounds b = c.bounds; b.Expand(Cell); doors.Add(b); }
+        }
+    }
+
+    bool DoorAt(int x, int y)
+    {
+        if (doors.Count == 0) return false;
+        Vector3 p = new Vector3(minX + (x + 0.5f) * Cell, minY + (y + 0.5f) * Cell, 0f);
+        foreach (Bounds b in doors)
+            if (p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y) return true;
+        return false;
     }
 
     // 카메라 중심이 갈 수 있는 범위 (지금 쓰는 값). 목표 범위로 천천히 옮겨 가서, 보이는 방이 바뀔 때 화면이 휙 움직이지 않음
