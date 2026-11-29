@@ -97,6 +97,17 @@ public class BossController : MonoBehaviour
     private float pattern2SpinUpLeft;
     private Vector3 spriteBaseLocal;
     private bool spriteBaseSaved;
+    [Header("패턴 1 연출: 화면 밖까지 솟구쳤다가 플레이어 자리로 내려찍기")]
+    [SerializeField, Min(1f)] private float pattern1RiseSpeed = 30f;
+    [SerializeField, Min(1f)] private float pattern1DropSpeed = 34f;
+    [SerializeField, Min(0f)] private float pattern1HangTime = 0.8f;      // 화면 밖에서 기다리는 시간 (바닥 그림자가 플레이어를 따라감)
+    [SerializeField, Min(0f)] private float pattern1LockTime = 0.25f;     // 떨어지기 직전 이 시간 동안은 그림자 위치 고정 (피할 틈)
+    private enum P1Step { Rise, Hang, Drop }
+    private P1Step p1Step;
+    private float p1FloorY, p1TargetX, p1HangLeft;
+    private bool p1Kinematic;
+    private GameObject p1Shadow;
+    private static Sprite shadowSprite;
     private string playingAnimation;
     private int animationStartedFrame;
 
@@ -197,11 +208,13 @@ public class BossController : MonoBehaviour
         UpdateContactDamage();
     }
 
-    // [11-29 연출] 걷기(점프로 이동) 중에는 그림이 항상 플레이어를 봄. 원래는 땅에 서 있을 때만 방향을 바꿔서
+    // [11-29 연출] 걷기(점프로 이동)·내려찍기(패턴 1) 중에는 그림이 항상 플레이어를 봄. 원래는 땅에 서 있을 때만 방향을 바꿔서
     // 점프하는 동안 플레이어가 뒤로 가면 등을 보인 채 뛰었음. 뛰는 방향(facingDirection)은 그대로 두고 그림만 뒤집음
+    // (구르기·튕기기는 움직이는 방향을 봐야 자연스러워서 제외)
     private void LookAtPlayerWhileWalking()
     {
-        if (currentState != BossState.Walk || playerBodyCollider == null || spriteRenderer == null) return;
+        if ((currentState != BossState.Walk && currentState != BossState.Pattern1) ||
+            playerBodyCollider == null || spriteRenderer == null) return;
         float difference = playerBodyCollider.bounds.center.x - bossBodyCollider.bounds.center.x;
         if (Mathf.Abs(difference) < 0.05f) return;
         int look = difference > 0f ? 1 : -1;
@@ -279,6 +292,7 @@ public class BossController : MonoBehaviour
         pattern2SpinningUp = false;
         if (animator != null) animator.speed = 1f;
         RestoreSprite();
+        EndPattern1Flight();
         phase = PatternPhase.None;
         phaseRemaining = 0f;
         impactUntil = 0f;
@@ -360,10 +374,13 @@ public class BossController : MonoBehaviour
         {
             StopHorizontal();
             if (!AnimationFinished(P1Ready) || !IsGrounded()) return;
+            // [11-29 연출] 천장을 뚫고 화면 밖까지 곧장 솟구침 (그동안은 벽·천장에 안 걸리게 물리를 잠시 끔)
             phase = PatternPhase.Active;
-            body.linearVelocity = new Vector2(facingDirection * jumpHorizontalSpeed * 2f,
-                jumpVerticalSpeed * Mathf.Sqrt(2f));
-            hasLeftGround = false;
+            p1Step = P1Step.Rise;
+            p1FloorY = body.position.y;
+            p1Kinematic = true;
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.linearVelocity = new Vector2(0f, pattern1RiseSpeed);
             PlayAnimation(P1Sky);
             return;
         }
@@ -374,14 +391,147 @@ public class BossController : MonoBehaviour
             return;
         }
         if (phase != PatternPhase.Active) return;
-        bool grounded = IsGrounded();
-        if (!grounded) hasLeftGround = true;
-        if (body.linearVelocity.y > 0f) return;
-        PlayAnimation(P1Drop);
-        if (!hasLeftGround || !grounded) return;
-        StopHorizontal();
+
+        if (p1Step == P1Step.Rise)
+        {
+            body.linearVelocity = new Vector2(0f, pattern1RiseSpeed);
+            if (body.position.y < OffScreenY()) return;
+            // 화면 밖: 그 자리에 멈추고 바닥에 경고 빛을 띄움
+            body.linearVelocity = Vector2.zero;
+            p1Step = P1Step.Hang;
+            p1HangLeft = pattern1HangTime;
+            p1TargetX = PlayerLandingX();
+            ShowShadow(true);
+            return;
+        }
+        if (p1Step == P1Step.Hang)
+        {
+            body.linearVelocity = Vector2.zero;
+            p1HangLeft -= Time.fixedDeltaTime;
+            if (p1HangLeft > pattern1LockTime) p1TargetX = PlayerLandingX();   // 마지막 순간 전까지 플레이어를 따라감
+            UpdateShadow(1f - Mathf.Clamp01(p1HangLeft / Mathf.Max(0.01f, pattern1HangTime)));
+            if (p1HangLeft > 0f) return;
+            body.position = new Vector2(p1TargetX, Mathf.Max(body.position.y, OffScreenY()));
+            p1Step = P1Step.Drop;
+            PlayAnimation(P1Drop);
+            return;
+        }
+        // 내려찍기: 아주 빠르게 곧장 떨어짐
+        UpdateShadow(1f);
+        float nextY = body.position.y - pattern1DropSpeed * Time.fixedDeltaTime;
+        if (nextY > p1FloorY)
+        {
+            body.linearVelocity = new Vector2(0f, -pattern1DropSpeed);
+            return;
+        }
+        body.position = new Vector2(p1TargetX, p1FloorY);
+        EndPattern1Flight();
+        body.linearVelocity = Vector2.zero;
+        ScreenShake.Shake(0.45f, 0.4f);   // 쾅!
         phase = PatternPhase.Recovery;
         PlayAnimation(P1Land, true);
+    }
+
+    // 카메라 위쪽 끝보다 보스 몸 높이만큼 더 위 (완전히 안 보이게)
+    private float OffScreenY()
+    {
+        Camera cam = Camera.main;
+        float extra = bossBodyCollider.bounds.size.y + 2f;
+        if (spriteRenderer != null) extra = Mathf.Max(extra, spriteRenderer.bounds.size.y + 1f);
+        if (cam == null || !cam.orthographic) return p1FloorY + 20f;
+        return Mathf.Max(p1FloorY + 6f, cam.transform.position.y + cam.orthographicSize + extra);
+    }
+
+    // 플레이어 x 자리. 벽에 너무 붙어 있으면 보스 몸이 벽에 박히지 않게 안쪽으로 당김
+    private float PlayerLandingX()
+    {
+        float x = playerBodyCollider != null ? playerBodyCollider.bounds.center.x : body.position.x;
+        float half = bossBodyCollider.bounds.extents.x;
+        float offset = bossBodyCollider.bounds.center.x - body.position.x;   // 몸 중심과 Rigidbody 위치 차이
+        float probeY = p1FloorY + (bossBodyCollider.bounds.center.y - body.position.y);
+        Vector2 from = new Vector2(x, probeY);
+        float left = WallDistance(from, Vector2.left), right = WallDistance(from, Vector2.right);
+        if (left < half) x += half - left;
+        else if (right < half) x -= half - right;
+        return x - offset;
+    }
+
+    private float WallDistance(Vector2 from, Vector2 dir)
+    {
+        float best = 50f;
+        foreach (RaycastHit2D hit in Physics2D.RaycastAll(from, dir, best))
+        {
+            Collider2D c = hit.collider;
+            if (c == null || c.isTrigger || c.attachedRigidbody == body) continue;
+            if (c.GetComponentInParent<PlayerController>() != null) continue;
+            if (c.GetComponentInParent<EnemyBase>() != null) continue;
+            best = Mathf.Min(best, hit.distance);
+        }
+        return best;
+    }
+
+    // 물리 다시 켜기 + 그림자 치우기 (내려찍기 끝 / 상태가 바뀔 때)
+    private void EndPattern1Flight()
+    {
+        ShowShadow(false);
+        if (!p1Kinematic || body == null) return;
+        p1Kinematic = false;
+        if (body.position.y > p1FloorY + 0.01f && currentState != BossState.Pattern1)
+            body.position = new Vector2(body.position.x, p1FloorY);   // 하늘에 있다가 끊기면 바닥으로 돌려놓음
+        body.bodyType = RigidbodyType2D.Dynamic;
+        body.linearVelocity = Vector2.zero;
+    }
+
+    // 떨어질 자리 표시 (바닥의 붉은 경고 빛, 떨어질 때가 가까울수록 커지고 진해짐)
+    private void ShowShadow(bool show)
+    {
+        if (!show) { if (p1Shadow != null) p1Shadow.SetActive(false); return; }
+        if (p1Shadow == null)
+        {
+            p1Shadow = new GameObject("보스 내려찍기 그림자");
+            SpriteRenderer sr = p1Shadow.AddComponent<SpriteRenderer>();
+            sr.sprite = ShadowSprite();
+            if (spriteRenderer != null)
+            {
+                sr.sharedMaterial = spriteRenderer.sharedMaterial;   // 보스 그림과 같은 재질 (같은 방식으로 그려지게)
+                sr.sortingLayerID = spriteRenderer.sortingLayerID;
+                sr.sortingOrder = spriteRenderer.sortingOrder - 1;
+            }
+        }
+        p1Shadow.SetActive(true);
+        UpdateShadow(0f);
+    }
+
+    private void UpdateShadow(float k)
+    {
+        if (p1Shadow == null || !p1Shadow.activeSelf) return;
+        float width = bossBodyCollider.bounds.size.x * Mathf.Lerp(0.8f, 1.5f, k);
+        float bottom = p1FloorY + (bossBodyCollider.bounds.min.y - body.position.y);
+        float centerX = p1TargetX + (bossBodyCollider.bounds.center.x - body.position.x);
+        float z = spriteRenderer != null ? spriteRenderer.transform.position.z : 0f;
+        p1Shadow.transform.position = new Vector3(centerX, bottom + 0.12f, z);
+        p1Shadow.transform.localScale = new Vector3(width, width * 0.3f, 1f);
+        // 밝은 빨강 + 깜박임 (떨어질 때가 가까울수록 빨리). 어두운 색은 붉은 바닥에서 안 보였음
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(10f, 28f, k));
+        SpriteRenderer shadowRenderer = p1Shadow.GetComponent<SpriteRenderer>();
+        shadowRenderer.color = new Color(1f, Mathf.Lerp(0.35f, 0.15f, k), 0.2f, Mathf.Lerp(0.45f, 0.9f, k) * Mathf.Lerp(0.6f, 1f, pulse));
+    }
+
+    private static Sprite ShadowSprite()
+    {
+        if (shadowSprite != null) return shadowSprite;
+        const int w = 64, h = 64;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float dx = (x + 0.5f) / w * 2f - 1f, dy = (y + 0.5f) / h * 2f - 1f;
+                float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, a * 1.6f)));
+            }
+        tex.Apply();
+        shadowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), w);
+        return shadowSprite;
     }
 
     private void UpdatePattern2()
@@ -532,6 +682,7 @@ public class BossController : MonoBehaviour
                 phase = PatternPhase.Recovery;
                 phaseRemaining = pattern3ImpactDuration;
                 PlayAnimation(P3Floor, true);
+                ScreenShake.Shake(0.4f, 0.3f);
             }
             return;
         }
@@ -545,6 +696,7 @@ public class BossController : MonoBehaviour
         pattern3LastBounceTime = Time.fixedTime;
         pattern3BounceCount++;
         ApplyPattern3Impulse(reflected);
+        ScreenShake.Shake(0.3f, 0.22f);   // [11-29 연출] 벽·천장·바닥에 부딪힐 때마다 쾅
         if (floor || ceiling)
         {
             impactUntil = Time.time + pattern3ImpactDuration;
@@ -670,8 +822,14 @@ public class BossController : MonoBehaviour
         wasTouchingPlayer = touching;
     }
 
+    private void OnDestroy()
+    {
+        if (p1Shadow != null) Destroy(p1Shadow);
+    }
+
     private void OnDisable()
     {
+        if (p1Shadow != null) p1Shadow.SetActive(false);
         wasTouchingPlayer = false;
         if (body != null) body.linearVelocity = Vector2.zero;
     }
