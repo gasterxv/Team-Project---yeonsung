@@ -90,6 +90,13 @@ public class BossController : MonoBehaviour
     private float pattern3LastBounceTime = float.NegativeInfinity;
     private Vector2 pattern3IncomingVelocity;
     private float pattern3StallTime;   // 패턴 3 중 땅에서 멈춰 있는 시간 (버그 수정용)
+
+    [Header("돌진(패턴 2) 연출: 제자리 예열 후 한 번에 빠르게")]
+    [SerializeField, Min(0f)] private float pattern2SpinUpDuration = 0.9f;
+    private bool pattern2SpinningUp;
+    private float pattern2SpinUpLeft;
+    private Vector3 spriteBaseLocal;
+    private bool spriteBaseSaved;
     private string playingAnimation;
     private int animationStartedFrame;
 
@@ -186,7 +193,19 @@ public class BossController : MonoBehaviour
             case BossState.Pattern2: UpdatePattern2(); break;
             case BossState.Pattern3: UpdatePattern3(); break;
         }
+        LookAtPlayerWhileWalking();
         UpdateContactDamage();
+    }
+
+    // [11-29 연출] 걷기(점프로 이동) 중에는 그림이 항상 플레이어를 봄. 원래는 땅에 서 있을 때만 방향을 바꿔서
+    // 점프하는 동안 플레이어가 뒤로 가면 등을 보인 채 뛰었음. 뛰는 방향(facingDirection)은 그대로 두고 그림만 뒤집음
+    private void LookAtPlayerWhileWalking()
+    {
+        if (currentState != BossState.Walk || playerBodyCollider == null || spriteRenderer == null) return;
+        float difference = playerBodyCollider.bounds.center.x - bossBodyCollider.bounds.center.x;
+        if (Mathf.Abs(difference) < 0.05f) return;
+        int look = difference > 0f ? 1 : -1;
+        spriteRenderer.flipX = spriteFacesRight ? look < 0 : look > 0;
     }
 
     private void PlayAnimation(string state, bool restart = false)
@@ -256,6 +275,10 @@ public class BossController : MonoBehaviour
 
     private void EnterState()
     {
+        // 돌진 예열 연출 정리 (애니메이션 빠르기·떨림 되돌림)
+        pattern2SpinningUp = false;
+        if (animator != null) animator.speed = 1f;
+        RestoreSprite();
         phase = PatternPhase.None;
         phaseRemaining = 0f;
         impactUntil = 0f;
@@ -368,17 +391,47 @@ public class BossController : MonoBehaviour
             body.linearVelocity = new Vector2(pattern2Direction * pattern2DashSpeed, body.linearVelocity.y);
             return;
         }
+        // [11-29 연출] 제자리에서 굴러가며 예열: 처음엔 천천히 돌다 점점 빨라지고 몸이 떨림 → 끝나면 한 번에 빠르게 벽까지 날아감
+        if (pattern2SpinningUp)
+        {
+            StopHorizontal();
+            pattern2SpinUpLeft -= Time.fixedDeltaTime;
+            float k = 1f - Mathf.Clamp01(pattern2SpinUpLeft / Mathf.Max(0.01f, pattern2SpinUpDuration));
+            animator.speed = Mathf.Lerp(0.4f, 2.2f, k);
+            ShakeSprite(0.03f + 0.07f * k);
+            if (pattern2SpinUpLeft > 0f) return;
+            pattern2SpinningUp = false;
+            RestoreSprite();
+            animator.speed = 2.2f;   // 날아가는 동안 빠르게 구름
+            phase = PatternPhase.Active;
+            body.linearVelocity = new Vector2(pattern2Direction * pattern2DashSpeed, body.linearVelocity.y);
+            return;
+        }
         StopHorizontal();
         phaseRemaining -= Time.fixedDeltaTime;
         if (phaseRemaining > 0f) return;
         if (phase == PatternPhase.Ready)
         {
             if (!IsGrounded()) return;
-            phase = PatternPhase.Active;
-            PlayAnimation(P2Roll);
-            body.linearVelocity = new Vector2(pattern2Direction * pattern2DashSpeed, body.linearVelocity.y);
+            pattern2SpinningUp = true;
+            pattern2SpinUpLeft = pattern2SpinUpDuration;
+            PlayAnimation(P2Roll, true);
         }
         else if (phase == PatternPhase.Recovery) OnPattern2End();
+    }
+
+    // 예열 중 몸 떨림 (그림만 흔듦, 충돌·위치는 그대로)
+    private void ShakeSprite(float amount)
+    {
+        if (spriteRenderer == null || spriteRenderer.transform == transform) return;
+        if (!spriteBaseSaved) { spriteBaseLocal = spriteRenderer.transform.localPosition; spriteBaseSaved = true; }
+        spriteRenderer.transform.localPosition = spriteBaseLocal + (Vector3)(Random.insideUnitCircle * amount);
+    }
+
+    private void RestoreSprite()
+    {
+        if (!spriteBaseSaved || spriteRenderer == null) return;
+        spriteRenderer.transform.localPosition = spriteBaseLocal;
     }
 
     public void NotifyPattern2Contact(Collider2D other)
@@ -391,6 +444,7 @@ public class BossController : MonoBehaviour
         StopHorizontal();
         phase = PatternPhase.Recovery;
         phaseRemaining = pattern2StopDuration;
+        animator.speed = 1f;
         PlayAnimation(P2Stop, true);
         SetFacing(-pattern2Direction);
     }

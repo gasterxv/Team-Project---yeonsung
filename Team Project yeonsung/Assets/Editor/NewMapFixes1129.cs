@@ -142,18 +142,23 @@ public static class NewMapFixes1129
         }
 
         // 돌진 바닥: 보스는 'BoseRoomDashFloor' 태그 바닥을 밟고 있을 때만 돌진(패턴 2)을 함 → 없으면 점프만 반복했음 (11-29)
-        // 방 양쪽 끝 바닥에 둠 (끝에 착지하면 반대쪽으로 돌진, 가운데서는 플레이어가 가까우면 패턴 1, 체력 절반 이하면 패턴 3)
-        foreach (var d in new[] { ("돌진 바닥 (왼쪽)", 178.8f, 183f), ("돌진 바닥 (오른쪽)", 194f, 198.5f) })
+        // 방 가운데 6칸(185.5~191.5)만 빼고 양쪽 바닥에 둠. 걷기 점프는 착지할 때만 다음 행동을 골라서, 끝 4칸만 있으면 거의 안 밟아 돌진이 드물었음
+        // (돌진 바닥에 착지하면 돌진, 가운데서는 플레이어가 가까우면 패턴 1, 체력 절반 이하면 패턴 3)
+        foreach (var d in new[] { ("돌진 바닥 (왼쪽)", 178.8f, 185.5f), ("돌진 바닥 (오른쪽)", 191.5f, 198.5f) })
         {
-            if (br.Find(d.Item1) != null) continue;
-            GameObject g = new GameObject(d.Item1);
-            Undo.RegisterCreatedObjectUndo(g, "돌진 바닥");
-            g.transform.SetParent(br, false);
+            Transform t = br.Find(d.Item1);
+            GameObject g;
+            if (t == null)
+            {
+                g = new GameObject(d.Item1);
+                Undo.RegisterCreatedObjectUndo(g, "돌진 바닥");
+                g.transform.SetParent(br, false);
+                g.tag = "BoseRoomDashFloor";
+                g.AddComponent<BoxCollider2D>().isTrigger = true;
+            }
+            else { g = t.gameObject; Undo.RecordObject(g.transform, "돌진 바닥"); Undo.RecordObject(g.GetComponent<BoxCollider2D>(), "돌진 바닥"); }
             g.transform.position = new Vector3((d.Item2 + d.Item3) * 0.5f, 0.3f, 0f);
-            g.tag = "BoseRoomDashFloor";
-            BoxCollider2D c = g.AddComponent<BoxCollider2D>();
-            c.isTrigger = true;
-            c.size = new Vector2(d.Item3 - d.Item2, 0.6f);
+            g.GetComponent<BoxCollider2D>().size = new Vector2(d.Item3 - d.Item2, 0.6f);
             log.Add(d.Item1 + ": x " + d.Item2 + "~" + d.Item3);
         }
         // 보스 체력바 (보스전 시작하면 화면 위에)
