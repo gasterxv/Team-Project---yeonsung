@@ -225,11 +225,17 @@ public class WaveRoom : ResettableBehaviour
     [Tooltip("감염된 벽 색 (두 색 사이를 꿈틀거리며 오감). 그림이 생기면 흰색으로 두면 그림 색 그대로")]
     public Color infectedColorA = new Color(0.55f, 0.18f, 0.78f, 0.95f);
     public Color infectedColorB = new Color(0.95f, 0.42f, 0.72f, 0.95f);
+    [Tooltip("감염벽 그림 조각 (감염벽_01·02·03). 넣어 두면 보라 막대 대신 이 그림을 쌓아서 자라나게 함. 메뉴 20이 넣어 줌")]
+    public Sprite[] wallPieces;
+    [Tooltip("감염벽 그림의 가로 폭 (충돌보다 넓게 보여도 됨)")]
+    public float wallArtWidth = 1.2f;
 
     class BarrierShape
     {
         public SpriteRenderer source;   // 원래 막 그림 (안 보이게 꺼 둠, 크기 기준)
         public SpriteRenderer visual;   // 실제로 자라나는 그림 (실행할 때 만든 자식)
+        public Transform artRoot;       // 감염벽 그림 조각들을 담은 것 (그림이 있을 때)
+        public List<SpriteRenderer> artParts;
         public Collider2D[] cols;
         public float top, fullHeight, width;
     }
@@ -252,7 +258,16 @@ public class WaveRoom : ResettableBehaviour
             s.top = bb.max.y;
             s.fullHeight = bb.size.y;
             s.width = bb.size.x;
-            if (src != null)
+            if (src != null && wallPieces != null && wallPieces.Length > 0)
+            {
+                // 작가님 감염벽 그림을 쌓아서 만듦. 위쪽 끝이 기준점이라 세로 크기만 줄였다 늘리면 위에서 자라나 보임
+                GameObject v = new GameObject("감염된 벽 (자라나는 그림)");
+                v.transform.SetParent(b.transform, false);
+                s.artRoot = v.transform;
+                s.artParts = InfectedWallArt.Build(s.artRoot, wallPieces, wallArtWidth, s.fullHeight, src.sortingLayerID, src.sortingOrder + 1);
+                src.enabled = false;
+            }
+            else if (src != null)
             {
                 GameObject v = new GameObject("감염된 벽 (자라나는 그림)");
                 v.transform.SetParent(b.transform, false);
@@ -300,6 +315,20 @@ public class WaveRoom : ResettableBehaviour
         float pulse = 0.5f + 0.5f * Mathf.Sin(barrierTime * 5f);
         foreach (BarrierShape s in shapes)
         {
+            if (s.artRoot != null)
+            {
+                bool show = s.fullHeight * k > 0.02f;
+                s.artRoot.gameObject.SetActive(show);
+                if (!show) continue;
+                float wob = 1f + 0.06f * Mathf.Sin(barrierTime * 7f + s.top);   // 살아 있는 듯 꿈틀
+                Vector3 bp = s.source.transform.position;
+                s.artRoot.position = new Vector3(bp.x, s.top, bp.z);
+                Vector3 ps = s.artRoot.parent != null ? s.artRoot.parent.lossyScale : Vector3.one;   // 막이 늘려져 있어도 그림 크기는 그대로
+                s.artRoot.localScale = new Vector3(wob / Mathf.Max(0.0001f, Mathf.Abs(ps.x)), k / Mathf.Max(0.0001f, Mathf.Abs(ps.y)), 1f);   // 위쪽 끝은 그대로, 아래로 자람
+                Color tint = Color.Lerp(Color.white, new Color(1f, 0.82f, 0.95f), pulse);   // 그림 색 그대로 + 살짝 맥박
+                foreach (SpriteRenderer r in s.artParts) if (r != null) r.color = tint;
+                continue;
+            }
             if (s.visual == null) continue;
             float h = s.fullHeight * k;
             s.visual.enabled = h > 0.02f;

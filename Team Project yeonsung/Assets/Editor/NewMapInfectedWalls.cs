@@ -1,0 +1,97 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// [11-29] 작가님 감염벽 그림(감염벽_01·02·03)을 아직 보라 네모였던 벽들에 넣음.
+//   - 웨이브 방 감염벽 2개: 웨이브가 시작되면 위에서 이 그림이 자라나 통로를 막음 (WaveRoom.wallPieces)
+//   - 보스방 입구·출구 문 2개: 보라 네모 대신 이 그림 (문이 열리면 같이 사라짐)
+// 메뉴: Tools > 새맵 > 20. 감염벽 그림 넣기 (여러 번 눌러도 같은 결과)
+public static class NewMapInfectedWalls
+{
+    const string Dir = "Assets/Map/NewMapArt/오브젝트/";
+    static readonly string[] Names = { "감염벽_01.png", "감염벽_02.png", "감염벽_03.png" };
+    const float DoorArtWidth = 1.2f;
+    const string DoorArtName = "감염벽 그림";
+
+    [MenuItem("Tools/새맵/20. 감염벽 그림 넣기")]
+    static void Apply()
+    {
+        Sprite[] pieces = LoadPieces();
+        if (pieces == null) return;
+        string log = "";
+
+        // 웨이브 방
+        foreach (WaveRoom w in Object.FindObjectsByType<WaveRoom>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            Undo.RecordObject(w, "감염벽 그림");
+            w.wallPieces = pieces;
+            w.wallArtWidth = 1.2f;
+            EditorUtility.SetDirty(w);
+            log += "웨이브 방 " + w.name + ": 감염벽 그림 연결\n";
+        }
+
+        // 보스방 문
+        foreach (BossRoomDoor d in Object.FindObjectsByType<BossRoomDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            Transform old = d.transform.Find(DoorArtName);
+            SpriteRenderer placeholder = d.GetComponent<SpriteRenderer>();
+            // 보라 네모(Square) 임시 문만 바꿈. 이미 문 그림이 있는 문(예전 보스방 [보스방] 문)은 그대로 둠
+            bool isPlaceholder = placeholder != null && (placeholder.sprite == null || placeholder.sprite.name == "Square");
+            if (old == null && !isPlaceholder) { log += d.name + ": 이미 문 그림이 있어서 그대로 둠\n"; continue; }
+            if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+
+            BoxCollider2D col = d.GetComponent<BoxCollider2D>();
+            int layer = placeholder != null ? placeholder.sortingLayerID : 0;
+            int order = placeholder != null ? placeholder.sortingOrder : 3;
+            if (col == null) { log += d.name + ": 충돌 상자가 없어서 건너뜀\n"; continue; }
+            Bounds b = col.bounds;
+            if (!col.enabled || b.size.y < 0.01f)
+            {
+                // 꺼져 있으면 bounds가 0이라 크기를 직접 계산
+                Vector3 ls = d.transform.lossyScale;
+                Vector2 c = (Vector2)d.transform.position + Vector2.Scale(col.offset, ls);
+                Vector2 sz = Vector2.Scale(col.size, new Vector2(Mathf.Abs(ls.x), Mathf.Abs(ls.y)));
+                b = new Bounds(c, sz);
+            }
+            // 보라 네모는 지움 (문 스크립트가 닫힐 때 자식 그림까지 같이 켜고 끔)
+            if (placeholder != null) Undo.DestroyObjectImmediate(placeholder);
+
+            GameObject art = new GameObject(DoorArtName);
+            Undo.RegisterCreatedObjectUndo(art, "감염벽 그림");
+            art.transform.SetParent(d.transform, false);
+            art.transform.position = new Vector3(b.center.x, b.max.y, d.transform.position.z);
+            Vector3 dls = d.transform.lossyScale;
+            art.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(dls.x)), 1f / Mathf.Max(0.0001f, Mathf.Abs(dls.y)), 1f);
+            int n = InfectedWallArt.Build(art.transform, pieces, DoorArtWidth, b.size.y, layer, order).Count;
+            log += d.name + ": 감염벽 그림 " + n + "조각 (높이 " + b.size.y.ToString("0.0") + ")\n";
+        }
+
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("[새맵] 감염벽 그림:\n" + log);
+    }
+
+    static Sprite[] LoadPieces()
+    {
+        Sprite[] result = new Sprite[Names.Length];
+        for (int i = 0; i < Names.Length; i++)
+        {
+            string path = Dir + Names[i];
+            TextureImporter ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) { Debug.LogError("[새맵] 그림이 없어요: " + path); return null; }
+            if (ti.textureType != TextureImporterType.Sprite || ti.spriteImportMode != SpriteImportMode.Single ||
+                !Mathf.Approximately(ti.spritePixelsPerUnit, 100f) || ti.maxTextureSize < 2048)
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.spritePixelsPerUnit = 100f;
+                ti.alphaIsTransparency = true;
+                ti.maxTextureSize = 2048;
+                ti.mipmapEnabled = false;
+                ti.SaveAndReimport();
+            }
+            result[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (result[i] == null) { Debug.LogError("[새맵] 그림을 그림 조각(Sprite)으로 못 읽었어요: " + path); return null; }
+        }
+        return result;
+    }
+}
