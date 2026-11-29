@@ -102,8 +102,9 @@ public sealed class PlayerHUDDisplay : MonoBehaviour
         SetRect(capsuleIcon.rectTransform, new Vector2(42f, 42f), new Vector2(11f, -19f));
 
         capsuleCountText = GetOrCreateText(root, "NanoRepairCapsuleCount");
-        SetRect(capsuleCountText.rectTransform, new Vector2(34f, 30f), new Vector2(43f, -26f));
-        capsuleCountText.fontSize = 22;
+        // 11-29: ×3 글자가 동그라미 테두리에 걸쳐서 → 조금 작게, 동그라미 안 오른쪽 아래 빈 곳에 (캡슐 그림·테두리와 안 겹침)
+        SetRect(capsuleCountText.rectTransform, new Vector2(30f, 24f), new Vector2(37f, -42f));
+        capsuleCountText.fontSize = 16;
         capsuleCountText.fontStyle = FontStyle.Bold;
         capsuleCountText.alignment = TextAnchor.MiddleCenter;
         capsuleCountText.color = new Color(0.05f, 0.24f, 0.25f, 1f);
