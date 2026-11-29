@@ -112,9 +112,9 @@ MonoBehaviour:
   pattern2ReadyDuration: 0.5
   pattern2StopDuration: 0.4
   pattern2StopTag: BossRoomTacle
-  pattern3Impulse: 2200
+  pattern3Impulse: 3000
   pattern3LaunchAngle: 45
-  pattern3BounceLimit: 4
+  pattern3BounceLimit: 6
   pattern3MinAxis: 0.35
   pattern3ImpactDuration: 0.12
   currentState: 0

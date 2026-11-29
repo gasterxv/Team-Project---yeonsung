@@ -179,11 +179,14 @@ public class BossController : MonoBehaviour
         soundManager.PlaySE(clip);
     }
 
+    public AudioClip LastDeathSound { get; private set; }
+
     private void PlayRandomDeathSound()
     {
         AudioClip selected = Random.Range(0, 2) == 0 ? deathSound : deathSound2;
         if (selected == null) selected = deathSound != null ? deathSound : deathSound2;
         PlayBossSound(selected);
+        LastDeathSound = selected;   // [11-29] 보스 이펙트(BossFx)가 이 소리의 크게 터지는 순간에 맞춰 터지게
     }
 
     private void Start()
@@ -592,7 +595,6 @@ public class BossController : MonoBehaviour
             RestoreSprite();
             animator.speed = 2.2f;   // 날아가는 동안 빠르게 구름
             phase = PatternPhase.Active;
-            PlayBossSound(dashSound);
             body.linearVelocity = new Vector2(pattern2Direction * pattern2DashSpeed, body.linearVelocity.y);
             return;
         }
@@ -603,6 +605,7 @@ public class BossController : MonoBehaviour
         {
             if (!IsGrounded()) return;
             pattern2SpinningUp = true;
+            PlayBossSound(dashSound);   // [11-29] 예열 시작에 틀어야 소리가 가장 커지는 순간(약 1.2초)과 날아가는 순간이 맞음
             pattern2SpinUpLeft = pattern2SpinUpDuration;
             PlayAnimation(P2Roll, true);
         }

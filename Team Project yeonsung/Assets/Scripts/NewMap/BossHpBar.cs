@@ -2,7 +2,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 보스전이 시작되면(보스가 대기에서 벗어나면) 화면 위 가운데에 보스 체력바를 보여 줍니다. 보스가 죽거나 처음으로 돌아가면 숨김.
+// 보스전이 시작되면(보스가 대기에서 벗어나면) 화면 아래 가운데에 보스 체력바를 보여 줍니다. 보스가 죽거나 처음으로 돌아가면 숨김.
 // 팀원 BossController는 고치지 않고 CurrentHP·CurrentState를 읽기만 함 (최대 체력은 maxHP를 읽음).
 // 보스방 장치가 죽으면 보스를 새로 만들기 때문에 보스를 계속 다시 찾음.
 public class BossHpBar : MonoBehaviour
@@ -35,10 +35,11 @@ public class BossHpBar : MonoBehaviour
         s.matchWidthOrHeight = 0.5f;
 
         RectTransform frame = Box(root.transform, "틀", new Color(0.95f, 0.85f, 0.88f, 0.9f));
-        frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 1f);
-        frame.pivot = new Vector2(0.5f, 1f);
-        frame.anchoredPosition = new Vector2(0f, -70f);
-        frame.sizeDelta = new Vector2(904f, 34f);
+        // [11-29] 화면 위쪽은 플레이어 상태창(왼쪽 위)과 겹쳐서 화면 아래 가운데로 옮김 (할로우 나이트처럼)
+        frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 0f);
+        frame.pivot = new Vector2(0.5f, 0f);
+        frame.anchoredPosition = new Vector2(0f, 70f);
+        frame.sizeDelta = new Vector2(904f, 30f);
         RectTransform back = Box(frame, "바탕", backColor);
         Stretch(back, 2f);
         trail = Box(back, "뒤따르는 막대", new Color(1f, 0.85f, 0.85f, 0.9f));

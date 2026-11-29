@@ -41,7 +41,7 @@ public class MonsterHitFeedback : MonoBehaviour
         for (int i = 0; i < renderers.Length; i++) baseColors[i] = renderers[i].color;
     }
 
-    void OnEnable() { lastHp = ReadHp(); }
+    void OnEnable() { lastHp = ReadHp(); deadFx = false; lastVel = Vector2.zero; }
 
     int ReadHp() { return mob != null && HpField != null ? (int)HpField.GetValue(mob) : 0; }
 
@@ -49,15 +49,66 @@ public class MonsterHitFeedback : MonoBehaviour
     {
         if (mob == null) return;
         int hp = ReadHp();
-        if (lastHp != int.MinValue && hp < lastHp) OnHit();
+        if (lastHp != int.MinValue && hp < lastHp) OnHit(hp);
         lastHp = hp;
+        MotionFx();
     }
 
-    void OnHit()
+    void OnHit(int hpNow)
     {
         if (flashing != null) { StopCoroutine(flashing); SetTint(false); }
         flashing = StartCoroutine(Flash());
-        SpawnEffect(CenterOf());
+        Vector3 c = CenterOf();
+        SpawnEffect(c);
+        hitTime = Time.time;
+        // [11-29 이펙트] 때리는 손맛: 아주 짧게 멈칫. 죽으면 펑 + 피 방울
+        if (hpNow <= 0 && !deadFx)
+        {
+            deadFx = true;
+            GameFx.Flash(c, 1.8f, new Color(1f, 0.75f, 0.75f, 0.9f), 0.14f);
+            GameFx.RingWave(c, 0.3f, 2.2f, 0.25f, GameFx.EnemyRed);
+            GameFx.BloodDrops(c, 14, 7f);
+            GameFx.Debris(c, 6, 0.6f, 120f, 90f, GameFx.Blood, GameFx.EnemyRed);
+            GameFx.HitStop(0.07f);
+        }
+        else GameFx.HitStop(0.045f);
+    }
+
+    // [11-29 이펙트] 몬스터 움직임 먼지: 점프할 때 발 먼지, 착지할 때 쿵 파편, 바닥에 쓸리며 미끄러질 때(맞고 밀림·간염 착지 후) 먼지 줄
+    Rigidbody2D rb;
+    Collider2D bodyCol;
+    Vector2 lastVel;
+    float hitTime = -9f, landTime = -9f, slideTimer;
+    bool deadFx;
+
+    void MotionFx()
+    {
+        if (deadFx) return;
+        if (rb == null) { rb = GetComponent<Rigidbody2D>(); if (rb == null) return; }
+        if (bodyCol == null) foreach (Collider2D c in GetComponents<Collider2D>()) if (!c.isTrigger) { bodyCol = c; break; }
+        if (bodyCol == null || !bodyCol.enabled) return;
+        Vector2 v = rb.linearVelocity;
+        Bounds b = bodyCol.bounds;
+        Vector2 feet = new Vector2(b.center.x, b.min.y);
+        float scale = Mathf.Clamp(b.size.x, 0.6f, 2f);
+        if (Mathf.Abs(lastVel.y) < 0.5f && v.y > 3f)   // 점프 시작
+            GameFx.Dust(feet, 5, 0f, 2f, 0.3f * scale);
+        if (lastVel.y < -3f && v.y > -0.5f)            // 착지
+        {
+            float power = Mathf.Clamp01((-lastVel.y - 3f) / 10f);
+            GameFx.Dust(feet, 6, 0f, 2.5f, 0.35f * scale);
+            GameFx.Debris(feet, 4 + Mathf.RoundToInt(power * 5f), power, 55f);
+            landTime = Time.time;
+        }
+        bool sliding = Mathf.Abs(v.y) < 0.4f && Mathf.Abs(v.x) > 2f && (Time.time - hitTime < 0.5f || Time.time - landTime < 0.5f);
+        slideTimer -= Time.deltaTime;
+        if (sliding && slideTimer <= 0f)
+        {
+            slideTimer = 0.05f;
+            GameFx.Dust(feet + new Vector2(-Mathf.Sign(v.x) * b.extents.x * 0.5f, 0f), 1, -Mathf.Sign(v.x), 1.5f, 0.3f * scale);
+            if (Random.value < 0.5f) GameFx.Debris(feet, 1, 0.2f, 30f, v.x > 0 ? 120f : 60f);
+        }
+        lastVel = v;
     }
 
     Vector3 CenterOf()

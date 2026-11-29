@@ -23,6 +23,15 @@ public static class PlayerStateReader
     public static bool IsGrounded(PlayerController p) { return Read(GroundedField, p); }
     public static bool IsDiving(PlayerController p) { return Read(DivingField, p); }
     public static bool IsSpecialAttacking(PlayerController p) { return Read(SpecialField, p); }
+    public static bool IsDashing(PlayerController p) { return Read(DashingField, p); }
+    public static bool IsAttacking(PlayerController p) { return Read(AttackingField, p); }
+    public static bool IsKnockedBack(PlayerController p) { return Read(KnockedField, p); }
+    // C 특수공격 단계 이름: "Hover"(공중에서 멈춤) / "Dive"(내려꽂힘) / "Landing"(착지 후). 특수공격 중이 아니면 ""
+    public static string SpecialPhaseName(PlayerController p)
+    {
+        if (!IsSpecialAttacking(p) || PhaseField == null) return "";
+        return PhaseField.GetValue(p).ToString();
+    }
 
     // 대쉬·공격·특수공격·넉백 중이면 true (이때는 더블점프 안 받음)
     public static bool IsBusy(PlayerController p)
