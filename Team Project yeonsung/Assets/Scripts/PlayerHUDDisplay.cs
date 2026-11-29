@@ -103,7 +103,7 @@ public sealed class PlayerHUDDisplay : MonoBehaviour
 
         capsuleCountText = GetOrCreateText(root, "NanoRepairCapsuleCount");
         // 11-29: ×3 글자가 동그라미 테두리에 걸쳐서 → 조금 작게, 동그라미 안 오른쪽 아래 빈 곳에 (캡슐 그림·테두리와 안 겹침)
-        SetRect(capsuleCountText.rectTransform, new Vector2(30f, 24f), new Vector2(37f, -42f));
+        SetRect(capsuleCountText.rectTransform, new Vector2(30f, 24f), new Vector2(40.9f, -44f));   // 사용자가 Unity에서 맞춘 위치
         capsuleCountText.fontSize = 16;
         capsuleCountText.fontStyle = FontStyle.Bold;
         capsuleCountText.alignment = TextAnchor.MiddleCenter;
