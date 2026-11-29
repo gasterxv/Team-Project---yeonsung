@@ -78,8 +78,10 @@ public class MonsterHitFeedback : MonoBehaviour
     Rigidbody2D rb;
     Collider2D bodyCol;
     Vector2 lastVel;
-    float hitTime = -9f, landTime = -9f, slideTimer;
+    float hitTime = -9f, landTime = -9f, slideTimer, stepTimer;
     bool deadFx;
+    string lastMode = "";
+    static readonly FieldInfo BehaviorField = typeof(EnemyBase).GetField("behavior", BindingFlags.Instance | BindingFlags.NonPublic);
 
     void MotionFx()
     {
@@ -100,6 +102,25 @@ public class MonsterHitFeedback : MonoBehaviour
             GameFx.Debris(feet, 4 + Mathf.RoundToInt(power * 5f), power, 55f);
             landTime = Time.time;
         }
+        // 걸을 때 작은 발 먼지
+        stepTimer -= Time.deltaTime;
+        if (Mathf.Abs(v.y) < 0.3f && Mathf.Abs(v.x) > 0.8f && stepTimer <= 0f)
+        {
+            stepTimer = 0.3f;
+            GameFx.Dust(feet + new Vector2(-Mathf.Sign(v.x) * b.extents.x * 0.4f, 0f), 1, -Mathf.Sign(v.x), 0.8f, 0.2f * scale);
+        }
+
+        // 플레이어를 알아챘을 때 머리 위 반짝 (공격 직전 예고는 사용자 요청으로 뺌)
+        string mode = BehaviorField != null ? BehaviorField.GetValue(mob).ToString() : "";
+        if (mode == "Chase" && lastMode != "Chase" && lastMode != "")
+        {
+            Vector2 head = new Vector2(b.center.x, b.max.y + 0.35f);
+            GameFx.Sparkle(head, 0.7f, new Color(1f, 0.85f, 0.3f), 0.4f);
+            GameFx.Emit(GameFx.Streak, head + new Vector2(0f, 0.1f), Vector2.up * 2f, 0.35f, 0.18f, 0.12f, new Color(1f, 0.9f, 0.4f),
+                new Color(1f, 0.6f, 0.2f, 0f), 0f, 4f, false, 3f, 90f);
+        }
+        lastMode = mode;
+
         bool sliding = Mathf.Abs(v.y) < 0.4f && Mathf.Abs(v.x) > 2f && (Time.time - hitTime < 0.5f || Time.time - landTime < 0.5f);
         slideTimer -= Time.deltaTime;
         if (sliding && slideTimer <= 0f)

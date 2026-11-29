@@ -104,7 +104,7 @@ MonoBehaviour:
   specialHitOffsetY: 0
   useSpecialInertia: 1
   specialSlideDeceleration: 12
-  showCooldownUI: 1
+  showCooldownUI: 0
   showAttackBox: 1
   showAttackBoxAlways: 0
   isMovingParam: IsMoving

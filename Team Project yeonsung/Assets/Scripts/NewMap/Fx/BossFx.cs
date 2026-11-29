@@ -12,6 +12,9 @@ public class BossFx : MonoBehaviour
     static readonly FieldInfo SpinField = typeof(BossController).GetField("pattern2SpinningUp", F);
     static readonly FieldInfo BodyField = typeof(BossController).GetField("bossBodyCollider", F);
     static readonly FieldInfo SpriteField = typeof(BossController).GetField("spriteRenderer", F);
+    static readonly FieldInfo MaxField = typeof(BossController).GetField("maxHP", F);
+    bool enraged;
+    float wispTimer;
 
     BossController b;
     Rigidbody2D rb;
@@ -51,6 +54,30 @@ public class BossFx : MonoBehaviour
         {
             if (!deathDone) { deathDone = true; GameFx.Run(DeathRoutine(box, PeakTime(b.LastDeathSound), b.LastDeathSound != null ? b.LastDeathSound.name : "(없음)")); }
             return;
+        }
+
+        // ---------- 체력 반 이하: 화난 상태 (처음에 크게 번쩍 → 계속 붉은 기운) ----------
+        int maxHp = MaxField != null ? (int)MaxField.GetValue(b) : 600;
+        bool angry = st != BossController.BossState.Waiting && b.CurrentHP <= maxHp / 2;
+        if (angry && !enraged)
+        {
+            enraged = true;
+            GameFx.Flash(box.center, 5f, new Color(1f, 0.3f, 0.3f, 0.85f), 0.25f);
+            GameFx.RingWave(box.center, 1f, 9f, 0.5f, new Color(1f, 0.2f, 0.25f, 0.9f));
+            GameFx.RingWave(box.center, 0.6f, 6f, 0.4f, new Color(1f, 0.7f, 0.7f, 0.8f));
+            ScreenShake.Shake(0.35f, 0.4f);
+            GameFx.HitStop(0.08f);
+        }
+        if (angry)
+        {
+            wispTimer -= Time.deltaTime;
+            if (wispTimer <= 0f)
+            {
+                wispTimer = 0.07f;
+                Vector2 at = new Vector2(Random.Range(box.min.x, box.max.x), Random.Range(box.min.y, box.center.y + box.extents.y * 0.6f));
+                GameFx.Emit(GameFx.Soft, at, new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(1.2f, 2.5f)), Random.Range(0.5f, 0.8f),
+                    Random.Range(0.3f, 0.5f), Random.Range(0.6f, 0.9f), new Color(1f, 0.15f, 0.2f, 0.45f), new Color(0.6f, 0f, 0.1f, 0f), -0.5f, 1f);
+            }
         }
 
         // ---------- 걸음(점프) 착지: 쿵 ----------

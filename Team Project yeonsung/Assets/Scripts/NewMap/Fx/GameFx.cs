@@ -65,6 +65,8 @@ public class GameFx : MonoBehaviour
         frontLayer = LayerOr("Fx", "Player");
         backLayer = LayerOr("Player", "Default");
         gameObject.AddComponent<WorldFx>();
+        gameObject.AddComponent<AmbientFx>();
+        gameObject.AddComponent<SkillIcons>();
     }
 
     static int LayerOr(string a, string b)
@@ -278,6 +280,25 @@ public class GameFx : MonoBehaviour
             Emit(Streak, p, dir.normalized * speed * R(0.7f, 1.2f), R(0.12f, 0.22f), 0.32f * length, 0.18f * length,
                 A(c, R(0.5f, 0.85f)), A(c, 0f), 0f, 6f, true, R(3f, 5f));
         }
+    }
+
+    // 빛 기둥 (체크포인트 저장·부활): 바닥에서 위로 솟는 빛 + 올라가는 알갱이
+    public static void Pillar(Vector2 bottom, float height, Color c, float width = 1.2f)
+    {
+        Vector2 mid = bottom + new Vector2(0f, height * 0.5f);
+        Emit(Soft, mid, Vector2.zero, 0.7f, width, width * 1.3f, A(c, 0.55f), A(c, 0f), 0f, 0f, false, 1f, 0f, 0f, false, 1, new Vector2(1f, height / width));
+        Emit(Streak, bottom + new Vector2(0f, height * 0.4f), Vector2.up * 6f, 0.45f, width * 0.6f, width * 0.3f, A(Color.white, 0.8f), A(c, 0f),
+            0f, 0f, false, height / (width * 0.6f) * 0.8f, 90f, 0f, false, 2);
+        RingWave(bottom, 0.3f, width * 2.4f, 0.4f, A(c, 0.8f), 0.25f);
+        for (int i = 0; i < 14; i++)
+            Emit(Dot, bottom + new Vector2(R(-width * 0.5f, width * 0.5f), R(0f, height * 0.5f)), new Vector2(R(-0.3f, 0.3f), R(2f, 5f)),
+                R(0.5f, 0.9f), R(0.06f, 0.12f), 0.02f, A(Color.white, 0.9f), A(c, 0f), -1f, 0.5f);
+    }
+
+    // 반짝이 하나 (작은 별이 커졌다 사라짐)
+    public static void Sparkle(Vector2 at, float size, Color c, float life = 0.45f)
+    {
+        Emit(Star, at, Vector2.zero, life, size * 0.3f, size, A(c, 0.95f), A(c, 0f), 0f, 0f, false, 1f, R(0f, 45f), R(-90f, 90f), false, 4);
     }
 
     // 번개 한 줄기: a에서 b까지 지그재그. 가운데 흰 심 + 바깥 하늘색 빛. 가지를 칠 수도 있음

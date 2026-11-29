@@ -13,12 +13,137 @@ public class WorldFx : MonoBehaviour
     readonly List<Watch> doors = new List<Watch>();
     float scanTimer;
 
+    // 나노 캡슐 · 감염핵 · 감염된 혈소판
+    class Thing { public Component c; public Vector2 pos; public Bounds bounds; public float timer; public int hp; }
+    readonly List<Thing> capsules = new List<Thing>();
+    readonly List<Thing> hearts = new List<Thing>();
+    readonly List<Thing> platelets = new List<Thing>();
+    static readonly System.Reflection.FieldInfo HeartHpField = typeof(InfectionHeart).GetField("infectionHeartHP",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+    float playerScan;
+
+    void OnEnable() { UnityEngine.SceneManagement.SceneManager.sceneUnloaded += OnSceneUnloaded; }
+    void OnDisable() { UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= OnSceneUnloaded; }
+    // 씬이 바뀌면 지켜보던 것들이 한꺼번에 사라지므로, '부서짐·주움'으로 착각하지 않게 비움
+    void OnSceneUnloaded(UnityEngine.SceneManagement.Scene s)
+    {
+        platforms.Clear(); doors.Clear(); capsules.Clear(); hearts.Clear(); platelets.Clear();
+    }
+
     void Update()
     {
         scanTimer -= Time.unscaledDeltaTime;
         if (scanTimer <= 0f) { scanTimer = 0.5f; Scan(); }
+        playerScan -= Time.unscaledDeltaTime;
+        if (playerScan <= 0f)   // 부활한 플레이어에 이펙트를 빨리 붙이려고 더 자주
+        {
+            playerScan = 0.1f;
+            foreach (PlayerController p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                if (p.GetComponent<PlayerFx>() == null) p.gameObject.AddComponent<PlayerFx>();
+        }
         UpdatePlatforms();
         UpdateDoors();
+        UpdateCapsules();
+        UpdateHearts();
+        UpdatePlatelets();
+    }
+
+    static Bounds BoundsOf(Component c)
+    {
+        Collider2D col = c.GetComponent<Collider2D>();
+        if (col != null && col.enabled) return col.bounds;
+        SpriteRenderer r = c.GetComponentInChildren<SpriteRenderer>();
+        return r != null ? r.bounds : new Bounds(c.transform.position, Vector3.one);
+    }
+
+    // ---------- 나노 캡슐: 떠 있을 때 은은한 반짝 → 주우면 반짝 터짐 ----------
+    void UpdateCapsules()
+    {
+        PlayerController pl = null;
+        for (int i = capsules.Count - 1; i >= 0; i--)
+        {
+            Thing t = capsules[i];
+            if (t.c == null || !t.c.gameObject.activeInHierarchy)
+            {
+                if (pl == null) pl = FindFirstObjectByType<PlayerController>();
+                if (pl != null && Vector2.Distance(pl.transform.position, t.pos) < 3f)   // 플레이어가 옆에 있을 때 사라짐 = 주움
+                {
+                    GameFx.Flash(t.pos, 1.6f, new Color(0.6f, 1f, 0.9f, 0.85f), 0.15f);
+                    GameFx.RingWave(t.pos, 0.2f, 1.8f, 0.25f, GameFx.HealTeal);
+                    for (int k = 0; k < 8; k++)
+                        GameFx.Sparkle(t.pos + Random.insideUnitCircle * 0.5f, Random.Range(0.3f, 0.5f), GameFx.HealTeal, Random.Range(0.3f, 0.5f));
+                    for (int k = 0; k < 6; k++)
+                        GameFx.Emit(GameFx.Dot, t.pos, new Vector2(Random.Range(-1f, 1f), Random.Range(2f, 4f)), 0.6f, 0.1f, 0.03f,
+                            Color.white, new Color(0.4f, 1f, 0.85f, 0f), -1f, 1f);
+                }
+                capsules.RemoveAt(i);
+                continue;
+            }
+            t.bounds = BoundsOf(t.c);
+            t.pos = t.bounds.center;
+            t.timer -= Time.deltaTime;
+            if (t.timer <= 0f)
+            {
+                t.timer = Random.Range(0.35f, 0.7f);
+                GameFx.Sparkle(t.pos + Random.insideUnitCircle * 0.45f, Random.Range(0.2f, 0.35f), new Color(0.7f, 1f, 0.95f), 0.5f);
+            }
+        }
+    }
+
+    // ---------- 감염핵: 평소 보라 맥박 → 맞을 때 번쩍 → 부서질 때 크게 터짐 ----------
+    void UpdateHearts()
+    {
+        for (int i = hearts.Count - 1; i >= 0; i--)
+        {
+            Thing t = hearts[i];
+            if (t.c == null)
+            {
+                Vector2 c = t.bounds.center;
+                GameFx.Flash(c, 5f, new Color(0.85f, 0.5f, 1f, 0.9f), 0.25f);
+                GameFx.RingWave(c, 0.5f, 7f, 0.5f, GameFx.InfectPurple);
+                GameFx.RingWave(c, 0.3f, 4.5f, 0.4f, new Color(1f, 0.85f, 1f, 0.8f));
+                GameFx.BloodDrops(c, 30, 9f, new Color(0.6f, 0.15f, 0.7f));
+                GameFx.Debris(c, 16, 1f, 180f, 90f, new Color(0.5f, 0.1f, 0.35f), GameFx.InfectPurple);
+                ScreenShake.Shake(0.45f, 0.4f);
+                GameFx.HitStop(0.1f);
+                hearts.RemoveAt(i);
+                continue;
+            }
+            if (!t.c.gameObject.activeInHierarchy) continue;
+            t.bounds = BoundsOf(t.c);
+            int hp = HeartHpField != null ? (int)HeartHpField.GetValue(t.c) : 0;
+            if (hp < t.hp)
+            {
+                GameFx.HitSpark(t.bounds.center, 1.4f, Color.white, GameFx.InfectPurple, 9);
+                GameFx.BloodDrops(t.bounds.center, 8, 6f, new Color(0.6f, 0.15f, 0.7f));
+                GameFx.HitStop(0.05f);
+            }
+            t.hp = hp;
+            t.timer -= Time.deltaTime;
+            if (t.timer <= 0f)
+            {
+                t.timer = 1.1f;
+                GameFx.RingWave(t.bounds.center, Mathf.Max(t.bounds.size.x, 1f) * 0.6f, Mathf.Max(t.bounds.size.x, 1f) * 1.6f, 0.8f,
+                    new Color(0.75f, 0.35f, 1f, 0.45f));
+                GameFx.Flash(t.bounds.center, Mathf.Max(t.bounds.size.x, 1f) * 1.2f, new Color(0.7f, 0.3f, 0.95f, 0.25f), 0.5f);
+            }
+        }
+    }
+
+    // ---------- 감염된 혈소판(움직이는 발판): 보라색 기운이 살짝 피어오름 ----------
+    void UpdatePlatelets()
+    {
+        foreach (Thing t in platelets)
+        {
+            if (t.c == null || !t.c.gameObject.activeInHierarchy) continue;
+            t.timer -= Time.deltaTime;
+            if (t.timer > 0f) continue;
+            t.timer = 0.12f;
+            Bounds b = BoundsOf(t.c);
+            Vector2 at = new Vector2(Random.Range(b.min.x, b.max.x), b.max.y - 0.05f);
+            GameFx.Emit(GameFx.Soft, at, new Vector2(Random.Range(-0.2f, 0.2f), Random.Range(0.6f, 1.2f)), Random.Range(0.6f, 0.9f),
+                0.2f, Random.Range(0.4f, 0.6f), new Color(0.75f, 0.3f, 0.95f, 0.35f), new Color(0.5f, 0.1f, 0.7f, 0f), -0.3f, 1f);
+        }
     }
 
     void Scan()
@@ -37,6 +162,15 @@ public class WorldFx : MonoBehaviour
                 BoxCollider2D box = bp.GetComponent<BoxCollider2D>();
                 if (box != null) platforms.Add(new Watch { c = bp, box = box, sr = bp.GetComponent<SpriteRenderer>(), was = box.enabled, bounds = box.bounds });
             }
+
+        foreach (NanoCapsulePickup n in FindObjectsByType<NanoCapsulePickup>(FindObjectsSortMode.None))
+            if (!capsules.Exists(t => t.c == n)) capsules.Add(new Thing { c = n, bounds = BoundsOf(n), pos = BoundsOf(n).center });
+        foreach (InfectionHeart h in FindObjectsByType<InfectionHeart>(FindObjectsSortMode.None))
+            if (!hearts.Exists(t => t.c == h))
+                hearts.Add(new Thing { c = h, bounds = BoundsOf(h), hp = HeartHpField != null ? (int)HeartHpField.GetValue(h) : 0 });
+        platelets.RemoveAll(t => t.c == null);
+        foreach (MovingPlatform m in FindObjectsByType<MovingPlatform>(FindObjectsSortMode.None))
+            if (m.name.Contains("감염") && !platelets.Exists(t => t.c == m)) platelets.Add(new Thing { c = m });
 
         doors.RemoveAll(w => w.c == null);
         foreach (BossRoomDoor d in FindObjectsByType<BossRoomDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))

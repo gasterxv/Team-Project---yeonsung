@@ -105,6 +105,13 @@ public class BounceAntibody : MonoBehaviour
                 + " 중력=" + rb.gravityScale);
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, bounceSpeed);
             if (DoubleJumpAbility.Instance != null) DoubleJumpAbility.Instance.RefreshAirJump();
+            // [11-29 이펙트] 튕길 때 항체 위에 빛 고리 + 반짝
+            Collider2D myCol = GetComponent<Collider2D>();
+            Vector2 top = myCol != null ? new Vector2(myCol.bounds.center.x, myCol.bounds.max.y) : (Vector2)transform.position;
+            GameFx.RingWave(top, 0.4f, 2.4f, 0.3f, new Color(0.6f, 1f, 0.75f, 0.9f), 0.35f);
+            GameFx.Flash(top, 1.4f, new Color(0.75f, 1f, 0.85f, 0.7f), 0.12f);
+            GameFx.Wind(top + Vector2.up * 0.3f, Vector2.up, 4, 0.4f, 8f, new Color(0.8f, 1f, 0.9f), 1f);
+            GameFx.Sparkle(top + new Vector2(Random.Range(-0.4f, 0.4f), 0.3f), 0.5f, new Color(0.8f, 1f, 0.85f));
             if (sprite != null)
             {
                 if (bounceFrames != null && bounceFrames.Length >= 3) StartCoroutine(PlayBounceFrames());   // 0 → 1 → 2 → 0

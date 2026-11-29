@@ -58,6 +58,7 @@ public class DoubleJumpAbility : ResettableBehaviour
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, player.jumpForce);
             airJumpReady = false;
+            PlayerFx.AirJump(player);   // [11-29 이펙트] 발밑 바람 고리
         }
     }
 

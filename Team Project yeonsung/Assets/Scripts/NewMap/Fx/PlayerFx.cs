@@ -32,8 +32,68 @@ public class PlayerFx : MonoBehaviour
     Vector2 Center { get { return body != null ? (Vector2)body.bounds.center : (Vector2)transform.position; } }
     float Facing { get { return sr != null && sr.flipX ? -1f : 1f; } }
 
+    bool wasDead;
+
+    void Start()
+    {
+        // 부활하면서 새로 생긴 플레이어 (게임 시작 직후는 빼고)
+        if (Time.timeSinceLevelLoad > 2f) StartCoroutine(RespawnFx());
+    }
+
+    // 이단 점프 (DoubleJumpAbility가 부름): 발밑 공중에 바람 고리 + 아래로 바람
+    public static void AirJump(PlayerController pl)
+    {
+        PlayerFx fx = pl != null ? pl.GetComponent<PlayerFx>() : null;
+        if (fx == null) return;
+        Vector2 f = fx.Feet;
+        GameFx.RingWave(f, 0.3f, 1.6f, 0.25f, new Color(0.8f, 0.97f, 1f, 0.85f), 0.3f);
+        GameFx.RingWave(f + new Vector2(0f, -0.15f), 0.2f, 1.1f, 0.3f, new Color(0.55f, 0.9f, 1f, 0.6f), 0.3f);
+        GameFx.Wind(f, Vector2.down, 5, 0.1f, 7f, GameFx.PlayerWhite, 1f);
+        GameFx.Flash(f, 0.8f, new Color(0.8f, 0.97f, 1f, 0.6f), 0.1f);
+    }
+
+    // 죽을 때: 번쩍 → 몸이 조각으로 부서져 흩어짐
+    void DeathFx()
+    {
+        Vector2 c = Center;
+        GameFx.Flash(c, 2.5f, new Color(1f, 1f, 1f, 0.95f), 0.18f);
+        GameFx.RingWave(c, 0.3f, 3f, 0.35f, GameFx.PlayerCyan);
+        for (int i = 0; i < 16; i++)
+        {
+            Vector2 d = Random.insideUnitCircle.normalized;
+            Color col = i % 3 == 0 ? GameFx.PlayerCyan : new Color(0.85f, 0.88f, 0.92f);
+            GameFx.Emit(GameFx.Chunks[i % GameFx.Chunks.Length], c + d * 0.2f, d * Random.Range(3f, 7f) + Vector2.up * 2f, Random.Range(0.6f, 1f),
+                Random.Range(0.12f, 0.22f), 0.05f, col, new Color(col.r, col.g, col.b, 0f), 12f, 0.5f, false, 1f, Random.Range(0f, 360f), Random.Range(-500f, 500f));
+        }
+        for (int i = 0; i < 10; i++)
+            GameFx.Emit(GameFx.Dot, c, Random.insideUnitCircle * 5f, 0.5f, 0.1f, 0.02f, GameFx.PlayerCyan, new Color(0.5f, 0.9f, 1f, 0f), 2f, 2f);
+        GameFx.HitStop(0.12f);
+        ScreenShake.Shake(0.3f, 0.3f);
+    }
+
+    // 부활할 때: 빛 알갱이가 모이고 → 빛 기둥과 함께 나타남
+    IEnumerator RespawnFx()
+    {
+        Vector2 c = Center;
+        for (int i = 0; i < 16; i++)
+        {
+            Vector2 d = Random.insideUnitCircle.normalized;
+            GameFx.Emit(GameFx.Dot, c + d * 1.8f, -d * 6f, 0.3f, 0.12f, 0.05f, new Color(0.7f, 0.95f, 1f, 0.3f), GameFx.PlayerCyan);
+        }
+        yield return new WaitForSeconds(0.25f);
+        GameFx.Pillar(Feet, 3f, GameFx.PlayerCyan, 1.1f);
+        GameFx.Flash(Center, 1.8f, new Color(0.8f, 0.97f, 1f, 0.8f), 0.2f);
+        if (sr != null) GameFx.Ghost(sr, new Color(1f, 1f, 1f, 0.8f), 0.3f, false);
+    }
+
     void LateUpdate()
     {
+        if (p != null && p.IsDead != wasDead)
+        {
+            if (p.IsDead) DeathFx();
+            else StartCoroutine(RespawnFx());
+            wasDead = p.IsDead;
+        }
         if (p == null || p.IsDead) { lastHp = int.MinValue; return; }
         float dt = Time.deltaTime;
         bool grounded = PlayerStateReader.IsGrounded(p);

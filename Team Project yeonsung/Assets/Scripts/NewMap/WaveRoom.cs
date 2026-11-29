@@ -236,6 +236,7 @@ public class WaveRoom : ResettableBehaviour
         public SpriteRenderer visual;   // 실제로 자라나는 그림 (실행할 때 만든 자식)
         public Transform artRoot;       // 감염벽 그림 조각들을 담은 것 (그림이 있을 때)
         public List<SpriteRenderer> artParts;
+        public bool landed;   // 다 자라서 바닥에 닿았는지 (쿵 이펙트 한 번)
         public Collider2D[] cols;
         public float top, fullHeight, width;
     }
@@ -327,6 +328,21 @@ public class WaveRoom : ResettableBehaviour
                 s.artRoot.localScale = new Vector3(wob / Mathf.Max(0.0001f, Mathf.Abs(ps.x)), k / Mathf.Max(0.0001f, Mathf.Abs(ps.y)), 1f);   // 위쪽 끝은 그대로, 아래로 자람
                 Color tint = Color.Lerp(Color.white, new Color(1f, 0.82f, 0.95f), pulse);   // 그림 색 그대로 + 살짝 맥박
                 foreach (SpriteRenderer r in s.artParts) if (r != null) r.color = tint;
+                // [11-29 이펙트] 자라나는 동안 끝(아래쪽)에서 감염 조각이 떨어짐, 다 자라면 바닥에 쿵
+                if (barrierClosed && k < 0.99f && Random.value < 0.5f)
+                {
+                    Vector2 tip = new Vector2(bp.x + Random.Range(-0.4f, 0.4f), s.top - s.fullHeight * k);
+                    GameFx.Debris(tip, 1, 0.2f, 40f, 270f, new Color(0.55f, 0.1f, 0.3f), GameFx.InfectPurple);
+                }
+                if (barrierClosed && k >= 0.99f && !s.landed)
+                {
+                    s.landed = true;
+                    Vector2 floor = new Vector2(bp.x, s.top - s.fullHeight);
+                    GameFx.Dust(floor, 6, 0f, 2.5f, 0.45f, new Color(0.8f, 0.5f, 0.85f, 0.8f));
+                    GameFx.Debris(floor, 6, 0.5f, 60f, 90f, new Color(0.55f, 0.1f, 0.3f), GameFx.InfectPurple);
+                    ScreenShake.Shake(0.1f, 0.12f);
+                }
+                if (!barrierClosed) s.landed = false;
                 continue;
             }
             if (s.visual == null) continue;

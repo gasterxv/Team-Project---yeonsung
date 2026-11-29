@@ -64,6 +64,12 @@ public class SpawnWarningBlob : MonoBehaviour
 
     IEnumerator PopRoutine()
     {
+        // [11-29 이펙트] 덩어리가 터지면서 몬스터 등장: 번쩍 + 고리 + 감염 조각·피 방울
+        Vector2 at = transform.position;
+        GameFx.Flash(at + Vector2.up * 0.5f, 2f, new Color(0.9f, 0.6f, 1f, 0.85f), 0.15f);
+        GameFx.RingWave(at, 0.3f, 2.6f, 0.3f, GameFx.InfectPurple, 0.4f);
+        GameFx.BloodDrops(at + Vector2.up * 0.3f, 10, 6f, new Color(0.6f, 0.15f, 0.7f));
+        GameFx.Debris(at, 6, 0.6f, 60f, 90f, new Color(0.55f, 0.12f, 0.35f), GameFx.InfectPurple);
         Vector3 start = transform.localScale;
         Color c0 = sr.color;
         for (float t = 0f; t < 0.3f; t += Time.deltaTime)
