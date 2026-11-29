@@ -3,15 +3,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // 11-29: 보스방 출구 → 게임 클리어. 여러 번 눌러도 같은 결과.
-// ① 출구 문 그림을 끔 (문 자체는 안 보이는 벽으로 남음: 보스전 중엔 막고, 보스를 잡으면 열림)
+// ① 출구 문(감염벽 그림)은 그대로: 보스전 중엔 막고, 보스를 잡으면 녹아 없어짐 (사용자: 감염벽은 있어야 함)
 // ② 출구 영역(x 196~201, y 0~4)에 ExitWalkOut: 문이 열린 뒤 들어서면 저절로 오른쪽으로 걸어 나가며 화면이 하얗게 → 팀원 GameClearTrigger로 결과 화면
 //    (팀원 GameClearTrigger의 '닿으면 바로 클리어'·F9 시험 키는 끔)
-// ③ 출구 밖(x 201~214) 안 보이는 바닥: 걸어 나가는 동안 떨어지지 않게
-// ④ 카메라: 화면 오른쪽 끝이 보스방 오른쪽 벽(x 199)을 넘지 않게
+// ③ 출구 통로: 문 자리(문 높이 4칸)부터 오른쪽으로 바닥·천장이 쭉 이어지는 땅 블록 (x 201~CorridorEnd, 끝은 벽)
+//    → 땅 그림(메뉴 9)·오브젝트 그림(메뉴 10)을 다시 만듦. 예전 '안 보이는 바닥'은 꺼 둠
+// ④ 카메라: 걸어 나갈 때 따라감 (보스전 중엔 닫힌 감염벽이 벽 역할 → 통로가 안 보임). 화면 오른쪽 제한은 통로 끝 벽
 public static class NewMapGameClear
 {
     const string Name = "게임 클리어 (출구 끝에 닿으면 결과 화면)";
-    const float RoomRightWall = 199f;
+    const float CorridorStart = 201f, CorridorEnd = 236f, DoorTop = 4f;
 
     [MenuItem("Tools/새맵/23. 보스방 출구: 걸어 나가며 게임 클리어")]
     static void Apply()
@@ -26,18 +27,20 @@ public static class NewMapGameClear
         if (room == null) { Debug.LogWarning("[새맵] 새맵_회색상자/보스방이 없어요. 메뉴 18을 먼저 눌러 주세요."); return; }
         string log = "";
 
-        // ① 출구 문 그림 끄기
+        // ① 출구 문 감염벽 그림 되살리기 (전에 이 메뉴가 꺼 둔 것)
         BossRoomController rc = room.GetComponentInChildren<BossRoomController>(true);
         BossRoomDoor exit = rc != null ? rc.exitDoor : null;
         if (exit != null)
         {
             int n = 0;
-            foreach (SpriteRenderer r in exit.GetComponentsInChildren<SpriteRenderer>(true))
+            foreach (Transform c in exit.GetComponentsInChildren<Transform>(true))
             {
-                if (r.gameObject == exit.gameObject) { Undo.RecordObject(r, "출구 문 그림 끔"); r.sprite = null; n++; continue; }
-                if (r.gameObject.activeSelf) { Undo.RecordObject(r.gameObject, "출구 문 그림 끔"); r.gameObject.SetActive(false); n++; }
+                if (c == exit.transform || c.gameObject.activeSelf) continue;
+                Undo.RecordObject(c.gameObject, "출구 감염벽 그림 켬");
+                c.gameObject.SetActive(true);
+                n++;
             }
-            log += "\n  출구 문 그림 끔 " + n + "개 (안 보이는 벽으로 남음)";
+            log += "\n  출구 문 감염벽 그림: " + (n > 0 ? n + "개 다시 켬" : "켜져 있음");
         }
         else log += "\n  !! 출구 문을 못 찾음";
 
@@ -71,47 +74,80 @@ public static class NewMapGameClear
         if (walk == null) walk = Undo.AddComponent<ExitWalkOut>(g);
         Undo.RecordObject(walk, "걸어 나가기");
         walk.exitDoor = exit;
+        walk.fadeDelay = 1.6f;   // 통로를 약 7칸 걸어 들어간 뒤 밝아지기 시작
+        walk.fadeTime = 2.4f;
         log += "\n  출구 영역 x 196~201: 보스를 잡은 뒤 들어서면 저절로 걸어 나가며 하얗게 → 결과 화면";
 
-        // ③ 출구 밖 안 보이는 바닥 (땅 블록과 같은 레이어·태그)
+        // 예전 '안 보이는 바닥'은 꺼 둠 (진짜 통로 바닥이 생김)
         Transform ft = g.transform.Find("출구 밖 바닥 (안 보임)");
-        GameObject floor;
-        if (ft != null) floor = ft.gameObject;
-        else
-        {
-            floor = new GameObject("출구 밖 바닥 (안 보임)");
-            Undo.RegisterCreatedObjectUndo(floor, "출구 밖 바닥");
-            floor.transform.SetParent(g.transform, false);
-        }
-        Undo.RecordObject(floor.transform, "출구 밖 바닥");
-        floor.transform.position = new Vector3(207.5f, -0.5f, 0f);
-        BoxCollider2D fb = floor.GetComponent<BoxCollider2D>();
-        if (fb == null) fb = Undo.AddComponent<BoxCollider2D>(floor);
-        Undo.RecordObject(fb, "출구 밖 바닥");
-        fb.isTrigger = false;
-        fb.size = new Vector2(13f, 1f);   // x 201~214, 윗면 y 0
-        GameObject sample = GroundAt(root, 200f, -0.5f);
-        if (sample != null)
-        {
-            Undo.RecordObject(floor, "출구 밖 바닥");
-            floor.layer = sample.layer;
-            floor.tag = sample.tag;
-        }
-        log += "\n  출구 밖 안 보이는 바닥 x 201~214" + (sample != null ? " (레이어 " + LayerMask.LayerToName(sample.layer) + ", 태그 " + sample.tag + ")" : " — 땅 블록을 못 찾아 기본 레이어");
+        if (ft != null && ft.gameObject.activeSelf) { Undo.RecordObject(ft.gameObject, "안 보이는 바닥 끔"); ft.gameObject.SetActive(false); log += "\n  예전 안 보이는 바닥 끔"; }
 
-        // ④ 카메라 오른쪽 끝
+        // ③ 출구 통로 땅 블록 (보스방 오른쪽 벽 블록을 본떠 만듦 → 같은 레이어·태그·그림 방식)
+        GameObject template = GroundAt(root, 200f, DoorTop + 2f);
+        if (template == null) { Debug.LogWarning("[새맵] 보스방 오른쪽 벽 블록(x 199~201)을 못 찾아 통로를 못 만들었어요."); return; }
+        // 위아래는 맵 맨 아래(-34)·맨 위(48)까지 채움 → 맵이 오른쪽으로 넓어져도 다른 방(함정 2 B 등)에서 카메라가 빈 곳으로 새지 않음
+        Corridor(template, "[출구 통로] 바닥", CorridorStart, CorridorEnd, -34f, 0f);
+        Corridor(template, "[출구 통로] 천장", CorridorStart, CorridorEnd, DoorTop, 48f);
+        Corridor(template, "[출구 통로] 끝 벽", CorridorEnd, CorridorEnd + 4f, -34f, 48f);
+        log += "\n  출구 통로: 바닥(윗면 y 0)·천장(아랫면 y " + DoorTop + ") x " + CorridorStart + "~" + CorridorEnd + ", 끝 벽";
+        // 통로 빈 공간을 막는 다른 땅 블록이 있으면 알려 줌
+        foreach (BoxCollider2D c in template.transform.parent.GetComponentsInChildren<BoxCollider2D>(true))
+        {
+            if (c.isTrigger || c.name.StartsWith("[출구 통로]")) continue;
+            Bounds b = c.bounds;
+            if (b.max.x > 199.05f && b.min.x < CorridorEnd && b.max.y > 0.05f && b.min.y < DoorTop - 0.05f)
+                log += "\n  !! 통로를 막는 땅 블록: " + c.name + " x " + b.min.x.ToString("0.##") + "~" + b.max.x.ToString("0.##") + " y " + b.min.y.ToString("0.##") + "~" + b.max.y.ToString("0.##");
+        }
+
+        // ④ 카메라: 오른쪽 제한 없앰 (통로 끝 벽이 막음)
         Camera cam = Camera.main;
         CameraAirClamp clamp = cam != null ? cam.GetComponent<CameraAirClamp>() : null;
         if (clamp != null)
         {
             Undo.RecordObject(clamp, "카메라 오른쪽 끝");
-            clamp.rightEdge = RoomRightWall + 0.3f;
-            log += "\n  카메라: 화면 오른쪽 끝 x " + clamp.rightEdge + " (보스방 오른쪽 벽)";
+            clamp.rightEdge = float.PositiveInfinity;
+            log += "\n  카메라: 걸어 나갈 때 통로를 따라감 (오른쪽 제한 없음, 통로 끝 벽까지)";
         }
         else log += "\n  !! 카메라(CameraAirClamp)를 못 찾음";
+        // 팀원 CameraFollow의 이동 범위(씬 값, 코드는 그대로)가 예전 맵 끝(오른쪽 203.5)이라 통로를 못 따라갔음 → 통로 끝 벽까지
+        CameraFollow follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+        if (follow != null && follow.useBounds && follow.boundsMax.x < CorridorEnd + 5.5f)
+        {
+            Undo.RecordObject(follow, "카메라 범위");
+            follow.boundsMax = new Vector2(CorridorEnd + 5.5f, follow.boundsMax.y);
+            log += "\n  카메라 따라가기 범위 오른쪽 끝 → x " + follow.boundsMax.x;
+        }
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        Debug.Log("[새맵] 보스방 출구:" + log + "\nCtrl+S로 저장해 주세요.");
+        Debug.Log("[새맵] 보스방 출구:" + log);
+        // 땅이 바뀌었으니 땅 그림·오브젝트 그림 다시 (다른 메뉴들과 같은 방식)
+        EditorApplication.ExecuteMenuItem("Tools/새맵/9. 땅 그림 입히기 (다시 누르면 새로 만듦)");
+        EditorApplication.ExecuteMenuItem("Tools/새맵/10. 오브젝트 그림 넣기 (발판·백혈구·감염핵)");
+        Debug.Log("[새맵] 보스방 출구: 땅 그림 다시 만듦. Ctrl+S로 저장해 주세요.");
+    }
+
+    static void Corridor(GameObject template, string name, float x0, float x1, float y0, float y1)
+    {
+        Transform parent = template.transform.parent;
+        Transform t = parent.Find(name);
+        GameObject go;
+        if (t != null) go = t.gameObject;
+        else
+        {
+            go = Object.Instantiate(template, parent);
+            go.name = name;
+            Undo.RegisterCreatedObjectUndo(go, name);
+        }
+        if (!go.activeSelf) { Undo.RecordObject(go, name); go.SetActive(true); }
+        // 블록 범위 맞추기 (위치 = 가운데, 충돌·그림 크기 = 범위) — NewMapFixes1129.SetBlock과 같은 방식
+        BoxCollider2D col = go.GetComponent<BoxCollider2D>();
+        SpriteRenderer sr = go.GetComponent<SpriteRenderer>();
+        Vector3 s = go.transform.lossyScale;
+        Undo.RecordObject(go.transform, name);
+        go.transform.position = new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, go.transform.position.z);
+        Vector2 size = new Vector2((x1 - x0) / Mathf.Abs(s.x), (y1 - y0) / Mathf.Abs(s.y));
+        if (col != null) { Undo.RecordObject(col, name); col.size = size; col.offset = Vector2.zero; }
+        if (sr != null && sr.drawMode != SpriteDrawMode.Simple) { Undo.RecordObject(sr, name); sr.size = size; }
     }
 
     // 시험용 (Play 중): 보스에게 큰 피해를 줘서 바로 처치 → 진짜 죽음 처리·출구 열림을 거침

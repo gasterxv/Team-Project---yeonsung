@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 보스방 출구 연출 (11-29). 보스를 잡아 출구(안 보이는 벽)가 열린 뒤 플레이어가 이 영역에 들어서면:
-// 조작이 멈추고 캐릭터가 저절로 오른쪽으로 쭉 걸어 나감 (카메라는 보스방 오른쪽 벽에서 멈춰 있어서 화면 밖으로 사라짐)
+// 조작이 멈추고 캐릭터가 저절로 오른쪽 출구 통로(메뉴 23이 만든 바닥·천장)를 따라 쭉 걸어 나감 (카메라도 따라감)
 // → 그동안 화면이 점점 하얗게 밝아짐 → 다 밝아지면 팀원 GameClearTrigger.Clear()로 결과 화면(ResultScene)
 // 결과 화면은 하얀 화면에서 서서히 나타남 (ResultBackdrop).
 [RequireComponent(typeof(Collider2D))]
@@ -13,9 +13,9 @@ public class ExitWalkOut : MonoBehaviour
     public BossRoomDoor exitDoor;
     public float walkSpeed = 4.5f;
     [Tooltip("걷기 시작하고 하얗게 밝아지기 시작할 때까지 (초)")]
-    public float fadeDelay = 0.5f;
+    public float fadeDelay = 1.6f;   // 통로를 몇 칸 걸어 들어간 뒤부터 밝아짐 (쭉 걸어 나가는 느낌)
     [Tooltip("하얗게 다 밝아질 때까지 (초)")]
-    public float fadeTime = 2.2f;
+    public float fadeTime = 2.4f;
 
     [Tooltip("출구가 열리고 이만큼(초) 지난 뒤부터 동작 (보스 터지는 중에 바로 걸어 나가지 않게)")]
     public float openDelay = 1.5f;
