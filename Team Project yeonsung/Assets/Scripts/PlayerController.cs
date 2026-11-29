@@ -339,6 +339,34 @@ public class PlayerController : MonoBehaviour
                         && Mathf.Abs(moveInput) > 0.01f;
 
         animator.SetBool(isMovingHash, isMoving);
+
+        // [11-29 애니메이션] 행동별 그림: 특수공격 > 대쉬 > 공격 > 공중(올라감/떨어짐) > 걷기 > 가만히
+        // Animator에 그 상태가 없으면 아무것도 안 하고 예전처럼 IsMoving(Idle <-> Walk)만 씀
+        if (isDead) return;
+        if (isGrounded) airTime = 0f; else airTime += Time.deltaTime;
+        float vy = rb != null ? rb.linearVelocity.y : 0f;
+        string next;
+        if (isSpecialAttacking) next = "Player_Special";
+        else if (isDashing) next = "Player_Dash";
+        else if (isAttacking) next = "Player_Attack";
+        else if (!isGrounded && (airTime > 0.08f || vy > 0.5f)) next = vy > 0.1f ? "Player_Jump" : "Player_Fall";   // 땅 가장자리에서 잠깐 떨어진 건 무시
+        else next = isMoving ? "Player_walk" : "Player_Idle";
+        bool restart = isAttacking && !wasAttackingAnim;   // 공격할 때마다 처음 장부터
+        wasAttackingAnim = isAttacking;
+        PlayAnimState(next, restart);
+    }
+
+    private string currentAnimState;
+    private bool wasAttackingAnim;
+    private float airTime;
+
+    void PlayAnimState(string stateName, bool restart)
+    {
+        if (!restart && stateName == currentAnimState) return;
+        int hash = Animator.StringToHash("Base Layer." + stateName);
+        if (!animator.HasState(0, hash)) return;
+        animator.Play(hash, 0, 0f);
+        currentAnimState = stateName;
     }
 
     // ---------------- 체력 (칸 방식) ----------------
