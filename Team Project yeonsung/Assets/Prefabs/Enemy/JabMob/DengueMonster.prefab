@@ -149,14 +149,14 @@ MonoBehaviour:
   attackBoxPrefab: {fileID: 9199786445007790732, guid: d5018249a2c33414087a87b7194b2e34, type: 3}
   attackSpawnPoint: {fileID: 3971888258885223652}
   attackBoxSpawnDelay: 0.25
-  attackBoxLifetime: 0.25
-  attackDuration: 1.8
+  attackBoxLifetime: 0.2
+  attackDuration: 1.6
   idleStateName: JabMob1Idle
   walkStateName: Jabmob1Walk
   attackStateName: JabMob1Attack
   damagedStateName: JabMob1Damaged
   deathStateName: JabMob1Die
-  deathCleanupDelay: 1.5
+  deathCleanupDelay: 1.3
   attackReturnDuration: 0.35
   attackStartMargin: 0
 --- !u!50 &3492859720984353035

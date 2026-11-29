@@ -15458,11 +15458,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1653050023850310939, guid: aeec5b54596c11e4aa07c23334758fa1, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 194.5
+      value: 226.66
       objectReference: {fileID: 0}
     - target: {fileID: 1653050023850310939, guid: aeec5b54596c11e4aa07c23334758fa1, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5672085
+      value: 1.75
       objectReference: {fileID: 0}
     - target: {fileID: 1653050023850310939, guid: aeec5b54596c11e4aa07c23334758fa1, type: 3}
       propertyPath: m_LocalPosition.z
@@ -158706,8 +158706,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 43, y: -26}
-  m_SizeDelta: {x: 34, y: 30}
+  m_AnchoredPosition: {x: 40.9, y: -44}
+  m_SizeDelta: {x: 30, y: 24}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1997096055
 MonoBehaviour:
@@ -158731,7 +158731,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 22
+    m_FontSize: 16
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 0
