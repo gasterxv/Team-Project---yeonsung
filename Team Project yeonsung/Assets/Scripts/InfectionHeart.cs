@@ -56,11 +56,33 @@ public sealed class InfectionHeart : MonoBehaviour
         if (isBreaking || isBroken || damage <= 0)
             return;
 
+        PlayInfectionHeartSound("°¨¿°ÇÙÇÇ°Ý");
         infectionHeartHP -= damage;
         if (infectionHeartHP <= 0)
+        {
+            PlayInfectionHeartSound("°¨¿°ÇÙÆÄ±«");
             StartCoroutine(BreakRoutine());
+        }
     }
 
+    private void PlayInfectionHeartSound(string clipName, float volumeScale = 1.5f)
+    {
+        AudioClip sound = Resources.Load<AudioClip>("»ç¿îµå/Object/" + clipName);
+        if (sound == null)
+        {
+            Debug.LogWarning("Infection heart sound not found: " + clipName, this);
+            return;
+        }
+
+        SoundManager soundManager = SoundManager.Instance;
+        if (soundManager == null)
+        {
+            GameObject soundManagerObject = new GameObject("SoundManager");
+            soundManager = soundManagerObject.AddComponent<SoundManager>();
+        }
+
+        soundManager.PlaySE(sound, volumeScale);
+    }
     private IEnumerator BreakRoutine()
     {
         isBreaking = true;
@@ -82,8 +104,11 @@ public sealed class InfectionHeart : MonoBehaviour
         }
 
         isBroken = true;
-        if (bloodVesselDoor != null)
+        if (bloodVesselDoor != null && bloodVesselDoor.activeSelf)
+        {
+            PlayInfectionHeartSound("Ç÷°üÂ÷´Ü¹®°³¹æ", 1.7f);
             bloodVesselDoor.SetActive(false);
+        }
         onHeartBroken?.Invoke();
         Destroy(gameObject);
     }

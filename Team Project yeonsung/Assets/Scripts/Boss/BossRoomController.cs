@@ -1,10 +1,16 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Collider2D))]
 public class BossRoomController : MonoBehaviour
 {
+    private static readonly HashSet<string> DefeatedBossKeys = new HashSet<string>();
+    private string defeatedBossKey;
     public BossRoomDoor entranceDoor;
     public BossRoomDoor exitDoor;
+    [SerializeField] private AudioClip bossBGM;
+    [SerializeField] private AudioClip inGameBGM;
     public GameObject bossRoot;
     public BreakablePlatform[] platforms;
 
@@ -14,8 +20,18 @@ public class BossRoomController : MonoBehaviour
     private bool playerEntered;
     private string originalBossName;
 
+    public static void ResetDefeatedBossesForNewRun()
+    {
+        DefeatedBossKeys.Clear();
+    }
+
     private void Awake()
     {
+        if (bossBGM == null)
+            bossBGM = Resources.Load<AudioClip>("사운드/보스BGM");
+        if (inGameBGM == null)
+            inGameBGM = Resources.Load<AudioClip>("사운드/인게임BGM");
+
         GetComponent<Collider2D>().isTrigger = true;
         if (bossRoot == null || bossRoot.GetComponentInChildren<BossController>(true) == null)
         {
@@ -25,6 +41,9 @@ public class BossRoomController : MonoBehaviour
         }
 
         originalBossName = bossRoot.name;
+        Scene activeScene = SceneManager.GetActiveScene();
+        string sceneKey = string.IsNullOrEmpty(activeScene.path) ? activeScene.name : activeScene.path;
+        defeatedBossKey = sceneKey + "|" + originalBossName;
         bool wasActive = bossRoot.activeSelf;
         bossRoot.SetActive(false);
         bossTemplate = Instantiate(bossRoot, bossRoot.transform.position,
@@ -33,6 +52,22 @@ public class BossRoomController : MonoBehaviour
         BindBoss();
         bossRoot.SetActive(wasActive);
     }
+
+    private void PlayBGM(AudioClip clip)
+    {
+        if (clip == null) return;
+
+        SoundManager soundManager = SoundManager.Instance;
+        if (soundManager == null)
+        {
+            GameObject soundManagerObject = new GameObject("SoundManager");
+            soundManager = soundManagerObject.AddComponent<SoundManager>();
+        }
+
+        soundManager.PlayBGM(clip);
+    }
+
+    private void PlayBossBGM() => PlayBGM(bossBGM);
 
     private void BindBoss()
     {
@@ -61,8 +96,29 @@ public class BossRoomController : MonoBehaviour
 
     private void Start()
     {
+        if (DefeatedBossKeys.Contains(defeatedBossKey))
+        {
+            bossDefeated = true;
+            if (boss != null)
+            {
+                boss.Defeated -= OnBossDefeated;
+                boss = null;
+            }
+            if (bossRoot != null)
+            {
+                bossRoot.SetActive(false);
+                Destroy(bossRoot);
+                bossRoot = null;
+            }
+            if (bossTemplate != null)
+            {
+                Destroy(bossTemplate);
+                bossTemplate = null;
+            }
+        }
         if (entranceDoor != null) entranceDoor.SetClosed(false);
         if (exitDoor != null) exitDoor.SetClosed(!bossDefeated);
+        PlayBGM(inGameBGM);
     }
 
     private void Update()
@@ -76,6 +132,8 @@ public class BossRoomController : MonoBehaviour
     {
         if (bossDefeated) return;
         bossDefeated = true;
+        if (!string.IsNullOrEmpty(defeatedBossKey))
+            DefeatedBossKeys.Add(defeatedBossKey);
         if (entranceDoor != null) entranceDoor.SetClosed(false);
         if (exitDoor != null) exitDoor.SetClosed(false);
         Debug.Log("보스 처치! 문을 열고, 사망 애니메이션이 끝나면 보스를 삭제합니다.", this);
@@ -87,6 +145,7 @@ public class BossRoomController : MonoBehaviour
         PlayerController player = other.GetComponentInParent<PlayerController>();
         if (player == null || player.IsDead) return;
         playerEntered = true;
+        PlayBossBGM();
         if (entranceDoor != null) entranceDoor.SetClosed(true);
         if (exitDoor != null) exitDoor.SetClosed(true);
         // 입장 시에는 문만 닫습니다. 보스는 3회 피격 후 스스로 전투를 시작합니다.

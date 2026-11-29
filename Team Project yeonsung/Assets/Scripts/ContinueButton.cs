@@ -29,6 +29,21 @@ public class Continue : MonoBehaviour
         }
     }
 
+    private void PlayContinueSound()
+    {
+        AudioClip clip = Resources.Load<AudioClip>("사운드/UI/시작,설정");
+        if (clip == null) return;
+
+        SoundManager soundManager = SoundManager.Instance;
+        if (soundManager == null)
+        {
+            GameObject soundManagerObject = new GameObject("SoundManager");
+            soundManager = soundManagerObject.AddComponent<SoundManager>();
+        }
+
+        soundManager.PlaySE(clip);
+    }
+
     private void OnContinueClicked()
     {
         GameFlowManager manager = GameFlowManager.Instance;
@@ -42,6 +57,7 @@ public class Continue : MonoBehaviour
         switch (continueType)
         {
             case ContinueType.ResumeGame:
+                PlayContinueSound();
                 // 게임매니저의 일시정지 상태와 플레이어 조작 복구
                 manager.CloseSettings();
 

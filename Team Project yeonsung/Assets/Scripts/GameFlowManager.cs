@@ -8,31 +8,31 @@ public class GameFlowManager : MonoBehaviour
     public static GameFlowManager Instance { get; private set; }
     public static event System.Action OnPlayerRespawn;
 
-    [Header("플레이어 부활")]
+[Header("Player Respawn")]
     public GameObject playerPrefab;
     [SerializeField] private string checkPointTag = "CheckPoint";
     [SerializeField] private Vector2 spawnOffset = new Vector2(0f, 0.5f);
 
-    [Header("부활 방식")]
-    // 켜면 부활할 때 씬을 다시 불러옵니다.
-    // 몬스터, 보스, 문, 감염 심장, 부서진 바닥 등 모든 기믹이 처음 상태로 돌아갑니다.
-    // (Build Profiles의 Scene List에 없는 씬에서는 자동으로 예전 방식으로 부활합니다.)
+    [Header("부??방식")]
+    // 켜면 부?�할 ???�을 ?�시 불러?�니??
+    // 몬스?? 보스, �? 감염 ?�장, 부?�진 바닥 ??모든 기�???처음 ?�태�??�아갑니??
+    // (Build Profiles??Scene List???�는 ?�에?�는 ?�동?�로 ?�전 방식?�로 부?�합?�다.)
     [SerializeField] private bool reloadSceneOnRespawn = true;
 
-    [Header("패배 Canvas 프리팹")]
+[Header("Respawn UI Prefab")]
     [SerializeField] private Canvas defeatCanvasPrefab;
 
-    [Header("패배 Canvas 안의 버튼 이름")]
+    [Header("?�배 Canvas ?�의 버튼 ?�름")]
     [SerializeField] private string restartButtonName = "RetryButton";
     [SerializeField] private string titleButtonName = "ExitButton";
 
-    [Header("사망 연출 대기 시간")]
+    [Header("?�망 ?�출 ?��??�간")]
     [SerializeField] private float deathAnimTime = 1f;
 
-    [Header("타이틀 씬 이름")]
+    [Header("?�?��? ???�름")]
     [SerializeField] private string titleSceneName = "Title";
 
-    [Header("ESC 설정 Canvas 프리팹")]
+[Header("Pause Settings Canvas")]
     [SerializeField] private Canvas settingCanvasPrefab;
 
     private Canvas defeatCanvasInstance;
@@ -48,11 +48,11 @@ public class GameFlowManager : MonoBehaviour
 
     private Vector3 initialSpawnPosition;
 
-    // 씬을 다시 불러와도 남아 있어야 하는 값들 (static)
-    private static bool reloadingForRespawn;            // 부활 때문에 씬을 다시 불러오는 중인지
-    private static bool hasSavedCheckPoint;             // 체크포인트를 밟은 적이 있는지
-    private static Vector3 savedCheckPointPosition;     // 마지막으로 밟은 체크포인트 위치
-    private static string savedCheckPointScenePath;     // 그 체크포인트가 있는 씬
+    // ?�을 ?�시 불러?�???�아 ?�어???�는 값들 (static)
+    private static bool reloadingForRespawn;            // 부???�문???�을 ?�시 불러?�는 중인지
+    private static bool hasSavedCheckPoint;             // 체크?�인?��? 밟�? ?�이 ?�는지
+    private static Vector3 savedCheckPointPosition;     // 마�?막으�?밟�? 체크?�인???�치
+    private static string savedCheckPointScenePath;     // �?체크?�인?��? ?�는 ??
     private bool isProcessing;
     private bool isChoosing;
     private bool isChanging;
@@ -67,15 +67,16 @@ public class GameFlowManager : MonoBehaviour
 
         Instance = this;
 
-        // 부활 때문이 아니라 새로 씬에 들어온 경우: 체크포인트 기록을 지우고 백신 상태를 저장해 둡니다.
+        // 부???�문???�니???�로 ?�에 ?�어??경우: 체크?�인??기록??지?�고 백신 ?�태�??�?�해 ?�니??
         if (!reloadingForRespawn)
         {
+            BossRoomController.ResetDefeatedBossesForNewRun();
             hasSavedCheckPoint = false;
             VaccineController.SaveSnapshot();
         }
     }
 
-    // CheckPoint가 호출합니다. 씬을 다시 불러와도 위치를 기억하기 위해 static에 저장합니다.
+    // CheckPoint가 ?�출?�니?? ?�을 ?�시 불러?�???�치�?기억?�기 ?�해 static???�?�합?�다.
     public static void RememberCheckPoint(Vector3 position)
     {
         hasSavedCheckPoint = true;
@@ -85,6 +86,18 @@ public class GameFlowManager : MonoBehaviour
 
     private void Start()
     {
+        AudioClip inGameBGM = Resources.Load<AudioClip>("?�운???�게?�BGM");
+        if (inGameBGM != null)
+        {
+            SoundManager soundManager = SoundManager.Instance;
+            if (soundManager == null)
+            {
+                GameObject soundManagerObject = new GameObject("SoundManager");
+                soundManager = soundManagerObject.AddComponent<SoundManager>();
+            }
+            soundManager.PlayBGM(inGameBGM);
+        }
+
         PlayerController player =
             FindFirstObjectByType<PlayerController>();
 
@@ -93,7 +106,7 @@ public class GameFlowManager : MonoBehaviour
             initialSpawnPosition = player.transform.position;
         }
 
-        // 부활 때문에 다시 불러온 씬이면 플레이어를 체크포인트로 옮깁니다.
+        // 부???�문???�시 불러???�이�??�레?�어�?체크?�인?�로 ??��?�다.
         if (reloadingForRespawn)
         {
             reloadingForRespawn = false;
@@ -121,7 +134,7 @@ public class GameFlowManager : MonoBehaviour
         Physics2D.SyncTransforms();
         player.RestoreFull();
 
-        // 카메라가 시작 위치에서 날아오지 않고 바로 플레이어 옆에서 시작하게 합니다.
+        // 카메?��? ?�작 ?�치?�서 ?�아?��? ?�고 바로 ?�레?�어 ?�에???�작?�게 ?�니??
         CameraFollow follow = FindFirstObjectByType<CameraFollow>();
         if (follow != null)
         {
@@ -129,7 +142,7 @@ public class GameFlowManager : MonoBehaviour
         }
     }
 
-    // 씬을 다시 불러와서 부활합니다. 성공하면 true
+    // ?�을 ?�시 불러?�??부?�합?�다. ?�공?�면 true
     private bool TryReloadSceneForRespawn()
     {
         Scene scene = SceneManager.GetActiveScene();
@@ -137,15 +150,15 @@ public class GameFlowManager : MonoBehaviour
         if (scene.buildIndex < 0)
         {
             Debug.LogWarning(
-                "이 씬이 Build Profiles의 Scene List에 없어서 씬을 다시 불러올 수 없어요. " +
-                "예전 방식(그 자리에서 부활)으로 진행합니다.", this);
+                "???�이 Build Profiles??Scene List???�어???�을 ?�시 불러?????�어?? " +
+                "?�전 방식(�??�리?�서 부???�로 진행?�니??", this);
             return false;
         }
 
         isChanging = true;
         SetButtonsInteractable(false);
 
-        // 문을 열 때 썼던 백신을 이 씬에 들어올 때 상태로 되돌립니다. (문도 같이 닫히니까요)
+        // 문을 ?????�던 백신?????�에 ?�어?????�태�??�돌립니?? (문도 같이 ?�히?�까??
         VaccineController.RestoreSnapshot();
 
         reloadingForRespawn = true;
@@ -180,14 +193,14 @@ public class GameFlowManager : MonoBehaviour
 
         if (settingCanvasPrefab == null)
         {
-            Debug.LogError("Setting Canvas Prefab을 연결해주세요.", this);
+            Debug.LogError("Setting Canvas Prefab???�결?�주?�요.", this);
             return;
         }
 
         settingCanvasInstance = Instantiate(settingCanvasPrefab);
         PrepareCanvas(settingCanvasInstance, 900);
 
-        // 설정창이 열려 있는 동안 플레이어의 입력 처리를 중단합니다.
+        // ?�정창이 ?�려 ?�는 ?�안 ?�레?�어???�력 처리�?중단?�니??
         pausedPlayer = FindFirstObjectByType<PlayerController>();
 
         if (pausedPlayer != null)
@@ -222,7 +235,7 @@ public class GameFlowManager : MonoBehaviour
         Time.timeScale = timeScaleBeforeSettings;
     }
 
-    // 기존 PlayerController.PlayerDeath()에서 호출합니다.
+    // 기존 PlayerController.PlayerDeath()?�서 ?�출?�니??
     public void BeginDeathSequence(PlayerController player)
     {
         if (isProcessing || player == null) return;
@@ -254,7 +267,7 @@ public class GameFlowManager : MonoBehaviour
     {
         if (defeatCanvasPrefab == null)
         {
-            Debug.LogError("Defeat Canvas Prefab을 연결해주세요.", this);
+            Debug.LogError("Defeat Canvas Prefab???�결?�주?�요.", this);
             return false;
         }
 
@@ -269,7 +282,7 @@ public class GameFlowManager : MonoBehaviour
             restartButton == titleButton)
         {
             Debug.LogError(
-                $"패배 UI 버튼 이름을 확인해주세요: " +
+                $"?�배 UI 버튼 ?�름???�인?�주?�요: " +
                 $"{restartButtonName}, {titleButtonName}", this);
 
             RemoveDefeatUI();
@@ -315,7 +328,7 @@ public class GameFlowManager : MonoBehaviour
     {
         if (!isChoosing || isChanging) return;
 
-        // 기본: 씬을 다시 불러와서 모든 기믹을 처음 상태로 되돌립니다.
+        // 기본: ?�을 ?�시 불러?�??모든 기�???처음 ?�태�??�돌립니??
         if (reloadSceneOnRespawn && TryReloadSceneForRespawn())
         {
             return;
@@ -328,8 +341,8 @@ public class GameFlowManager : MonoBehaviour
             !prefabController.enabled)
         {
             Debug.LogError(
-                "루트에 활성 PlayerController가 있는 활성 플레이어 " +
-                "프리팹을 Player Prefab에 연결해주세요.", this);
+                "루트???�성 PlayerController가 ?�는 ?�성 ?�레?�어 " +
+                "?�리?�을 Player Prefab???�결?�주?�요.", this);
             return;
         }
 
@@ -369,7 +382,7 @@ public class GameFlowManager : MonoBehaviour
         }
     }
 
-    // 패배 UI 또는 설정창이 열린 상태에서 사용할 수 있습니다.
+    // ?�배 UI ?�는 ?�정창이 ?�린 ?�태?�서 ?�용?????�습?�다.
     public void GoToTitle()
     {
         if (isChanging || (!isChoosing && !settingsOpen)) return;
@@ -378,7 +391,7 @@ public class GameFlowManager : MonoBehaviour
             !Application.CanStreamedLevelBeLoaded(titleSceneName))
         {
             Debug.LogError(
-                "타이틀 씬 이름과 Build Profiles의 Scene List를 확인해주세요.",
+                "?�?��? ???�름�?Build Profiles??Scene List�??�인?�주?�요.",
                 this);
             return;
         }
@@ -393,7 +406,7 @@ public class GameFlowManager : MonoBehaviour
 
     private Vector3 GetRespawnPosition()
     {
-        // 체크포인트를 밟은 적이 있으면 그 위치 (씬을 다시 불러와도 기억합니다)
+        // 체크?�인?��? 밟�? ?�이 ?�으�?�??�치 (?�을 ?�시 불러?�??기억?�니??
         if (hasSavedCheckPoint &&
             savedCheckPointScenePath == SceneManager.GetActiveScene().path)
         {
@@ -418,7 +431,7 @@ public class GameFlowManager : MonoBehaviour
         catch (UnityException)
         {
             Debug.LogWarning(
-                "체크포인트 태그가 없어 최초 위치에서 부활합니다.", this);
+                "체크?�인???�그가 ?�어 최초 ?�치?�서 부?�합?�다.", this);
         }
 
         return initialSpawnPosition;
