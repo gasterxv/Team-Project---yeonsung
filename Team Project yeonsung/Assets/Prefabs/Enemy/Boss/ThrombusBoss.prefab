@@ -84,12 +84,12 @@ MonoBehaviour:
   animator: {fileID: 5168299651432404533}
   enableDebugKeys: 1
   body: {fileID: 2894688466147683177}
-  bossBodyCollider: {fileID: 825475860317742412, guid: dbf02222d84080241a05092fd579b243, type: 3}
+  bossBodyCollider: {fileID: 9122233227034977640}
   playerBodyCollider: {fileID: 6862215085036484750, guid: b08d7e35ed312ba4d825ad03d0bf48c6, type: 3}
   spriteRenderer: {fileID: 3072571635955988095}
   spriteFacesRight: 1
-  pattern1Sensor: {fileID: 1022627804448366039, guid: 49e557d311069f549a4789712548807b, type: 3}
-  bodySensor: {fileID: 5132121713341548055, guid: dbf02222d84080241a05092fd579b243, type: 3}
+  pattern1Sensor: {fileID: 1373674756230469260}
+  bodySensor: {fileID: 3662823581135636019}
   maxHP: 200
   currentHP: 200
   hitsRequiredToStart: 3
@@ -112,7 +112,7 @@ MonoBehaviour:
   pattern2ReadyDuration: 0.5
   pattern2StopDuration: 0.4
   pattern2StopTag: BossRoomTacle
-  pattern3Impulse: 20
+  pattern3Impulse: 1400
   pattern3LaunchAngle: 45
   pattern3BounceLimit: 4
   pattern3MinAxis: 0.35
@@ -449,6 +449,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 49e557d311069f549a4789712548807b, type: 3}
+--- !u!114 &1373674756230469260 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1022627804448366039, guid: 49e557d311069f549a4789712548807b, type: 3}
+  m_PrefabInstance: {fileID: 2099063871533534043}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68dbf6dd26d1d3e4799ca72ecbf4d81e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &3477022294486813831 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3270037889481492444, guid: 49e557d311069f549a4789712548807b, type: 3}
@@ -684,8 +695,24 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dbf02222d84080241a05092fd579b243, type: 3}
+--- !u!114 &3662823581135636019 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5132121713341548055, guid: dbf02222d84080241a05092fd579b243, type: 3}
+  m_PrefabInstance: {fileID: 8497170042298384420}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68dbf6dd26d1d3e4799ca72ecbf4d81e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &7114023602701364632 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1681555581167152572, guid: dbf02222d84080241a05092fd579b243, type: 3}
+  m_PrefabInstance: {fileID: 8497170042298384420}
+  m_PrefabAsset: {fileID: 0}
+--- !u!70 &9122233227034977640 stripped
+CapsuleCollider2D:
+  m_CorrespondingSourceObject: {fileID: 825475860317742412, guid: dbf02222d84080241a05092fd579b243, type: 3}
   m_PrefabInstance: {fileID: 8497170042298384420}
   m_PrefabAsset: {fileID: 0}

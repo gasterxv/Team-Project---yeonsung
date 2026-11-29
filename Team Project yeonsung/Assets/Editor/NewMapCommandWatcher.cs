@@ -48,6 +48,13 @@ public static class NewMapCommandWatcher
                 }
                 else if (line.StartsWith("menu ")) EditorApplication.ExecuteMenuItem(line.Substring(5));
                 else if (line == "save") EditorSceneManager.SaveOpenScenes();
+                else if (line == "reload")
+                {
+                    // 지금 씬을 마지막 저장 상태로 다시 불러옴 (저장 안 한 변경은 버림 — 시험 중 실수로 바뀐 것 되돌리기용)
+                    if (EditorApplication.isPlaying) { Debug.LogWarning("[새맵 명령] Play 중이라 안 했어요."); continue; }
+                    string path = EditorSceneManager.GetActiveScene().path;
+                    EditorSceneManager.OpenScene(path);
+                }
                 else if (line.StartsWith("open "))
                 {
                     // 씬 열기 (지금 씬에 저장 안 된 변경이 있으면 열지 않음 → 사용자가 고친 것을 잃지 않게)

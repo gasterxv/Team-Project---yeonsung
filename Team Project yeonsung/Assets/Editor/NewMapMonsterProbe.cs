@@ -19,6 +19,12 @@ public static class NewMapMonsterProbe
     static readonly Dictionary<int, int> hpAtAttack = new Dictionary<int, int>();
     static int lastHp = -1;
     static string lastPlayerState = "";
+    static string lastBossState = "";
+    static float nextBossLog;
+    static bool god;
+
+    [MenuItem("Tools/새맵/테스트 이동/시험용 플레이어 무적 켜기·끄기")]
+    static void ToggleGod() { god = !god; Debug.Log("[몬스터 기록] 시험용 무적 " + (god ? "켬" : "끔")); }
     static readonly Dictionary<int, string> sprites = new Dictionary<int, string>();
 
     [MenuItem("Tools/새맵/테스트 이동/몬스터 기록 켜기·끄기")]
@@ -176,6 +182,34 @@ public static class NewMapMonsterProbe
         foreach (NanoCapsuleUse n in Object.FindObjectsByType<NanoCapsuleUse>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             pstate += $" | 캡슐[{n.name} 켜짐={n.isActiveAndEnabled} 사용중={typeof(NanoCapsuleUse).GetField("HealPotion", F)?.GetValue(n)} 남음={n.RemainingCount}]";
         if (pstate != lastPlayerState) { Debug.Log($"[몬스터 기록] {t:0.00} 상태: {pstate}"); lastPlayerState = pstate; }
+
+        // 시험용 무적: 맞아도 체력이 안 줄게 (보스 패턴을 오래 보려고)
+        if (god) typeof(PlayerController).GetField("isHitInvincible", F)?.SetValue(p, true);
+
+        // 보스 상태 변화
+        BossController boss = Object.FindFirstObjectByType<BossController>();
+        if (boss != null)
+        {
+            string bs = boss.CurrentState + " 체력=" + boss.CurrentHP;
+            string st = boss.CurrentState.ToString();
+            if (t >= nextBossLog)
+            {
+                nextBossLog = t + 1f;
+                object body = typeof(BossController).GetField("bodySensor", F)?.GetValue(boss);
+                object p1 = typeof(BossController).GetField("pattern1Sensor", F)?.GetValue(boss);
+                Rigidbody2D brb = boss.GetComponent<Rigidbody2D>();
+                object grounded = typeof(BossController).GetMethod("IsGrounded", F)?.Invoke(boss, null);
+                Collider2D pcol = typeof(BossController).GetField("playerBodyCollider", F)?.GetValue(boss) as Collider2D;
+                Transform gc = typeof(BossController).GetField("groundCheck", F)?.GetValue(boss) as Transform;
+                Debug.Log($"[몬스터 기록] {t:0.00}   보스 땅={grounded} 땅확인점={(gc != null ? gc.position.ToString("F2") : "-")} 보는플레이어={(pcol != null ? pcol.name + " x " + pcol.bounds.center.x.ToString("F1") + " 켜짐=" + pcol.isActiveAndEnabled : "없음")}");
+                Debug.Log($"[몬스터 기록] {t:0.00}   보스 {st} 위치 {boss.transform.position.x:0.0},{boss.transform.position.y:0.0} 속도 {(brb != null ? brb.linearVelocity.ToString("F1") : "-")} 돌진바닥={(body as BossSensor)?.IsTouchingDashFloor} 패턴1범위에플레이어={(p1 as BossSensor)?.HasPlayer} 방향={boss.FacingDirection}");
+            }
+            if (st != lastBossState)
+            {
+                Debug.Log($"[몬스터 기록] {t:0.00} 보스 {lastBossState} → {bs} 위치 {boss.transform.position.x:0.0},{boss.transform.position.y:0.0}");
+                lastBossState = st;
+            }
+        }
 
         // 몬스터 상태 변화
         foreach (EnemyBase e in Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))

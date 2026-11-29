@@ -89,6 +89,7 @@ public class BossController : MonoBehaviour
     private float impactUntil;
     private float pattern3LastBounceTime = float.NegativeInfinity;
     private Vector2 pattern3IncomingVelocity;
+    private float pattern3StallTime;   // 패턴 3 중 땅에서 멈춰 있는 시간 (버그 수정용)
     private string playingAnimation;
     private int animationStartedFrame;
 
@@ -414,6 +415,22 @@ public class BossController : MonoBehaviour
             return;
         }
         if (phase != PatternPhase.Active) return;
+        // [버그 수정 11-29] 바닥에서 거의 멈추면(튕길 속도가 없어) 충돌로 인정되지 않아 패턴 3이 영원히 안 끝나던 것
+        // → 땅 위에서 0.4초 넘게 거의 멈춰 있으면 착지한 것으로 보고 끝냄
+        if (IsGrounded() && body.linearVelocity.sqrMagnitude < 0.25f)
+        {
+            pattern3StallTime += Time.fixedDeltaTime;
+            if (pattern3StallTime > 0.4f)
+            {
+                pattern3StallTime = 0f;
+                body.linearVelocity = Vector2.zero;
+                phase = PatternPhase.Recovery;
+                phaseRemaining = pattern3ImpactDuration;
+                PlayAnimation(P3Floor, true);
+                return;
+            }
+        }
+        else pattern3StallTime = 0f;
         pattern3IncomingVelocity = body.linearVelocity;
         // 충돌 포즈가 이동 애니메이션에 즉시 덮이지 않게 합니다.
         if (Time.time < impactUntil) return;

@@ -72,16 +72,18 @@ public static class NewMapFixes1129
         if (wall != null) SetBlock(wall, 199f, 201f, 4f, 46f);
         log.Add("보스방 천장 " + (ceil != null ? "10.8 → 13.5" : "못 찾음") + ", 오른쪽 벽 " + (wall != null ? "197.2 → 199" : "못 찾음"));
 
-        // 발판: 폭 3 → 2 (가운데 그대로)
+        // 발판: 폭 3 → 2 (가운데 그대로), 높이 윗면 3 → 4.6
+        // 보스 키가 약 3.4라서 발판 밑면(2.4)에 걸려 돌진이 멈추지 않고 영원히 걸려 있었음 → 밑면 4.0으로 올려 보스가 밑으로 지나가게 (플레이어는 이단 점프로)
         List<BreakablePlatform> plats = new List<BreakablePlatform>();
         foreach (float cx in new[] { 184.5f, 190.5f })
         {
-            BreakablePlatform b = FindAt<BreakablePlatform>(root, cx, 3f);
+            BreakablePlatform b = FindAt<BreakablePlatform>(root, cx, 3f) ?? FindAt<BreakablePlatform>(root, cx, 4.6f);
             if (b == null) continue;
-            PlaceBlock(b.gameObject, cx - 1f, cx + 1f, 3f);
-            plats.Add(b);
+            PlaceBlock(b.gameObject, cx - 1f, cx + 1f, 4.6f);
+            // 11-29 사용자: 보스 패턴(돌진·튕기기)에 방해되면 빼기 → 꺼 둠 (지우지 않음)
+            if (b.gameObject.activeSelf) { Undo.RecordObject(b.gameObject, "보스방 발판 끔"); b.gameObject.SetActive(false); }
         }
-        log.Add("보스방 적혈구 발판 " + plats.Count + "개: 폭 2");
+        log.Add("보스방 적혈구 발판: 꺼 둠 (보스 패턴 방해)");
 
         // 표시 네모는 그림만 끔 (지우지 않음)
         foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>(true))
@@ -131,6 +133,31 @@ public static class NewMapFixes1129
             log.Add("보스방 장치·입구/출구 문·보스(ThrombusBoss) 넣음" + (boss == null ? " — 보스 프리팹을 못 찾음!" : ""));
         }
         else log.Add("보스방 장치: 이미 있음");
+        // 꺼 둔 발판은 보스방 장치가 부활 때 되살리지 않게 목록에서 뺌
+        foreach (BossRoomController rc2 in br.GetComponentsInChildren<BossRoomController>(true))
+        {
+            if (rc2.platforms == null || rc2.platforms.Length == 0) continue;
+            Undo.RecordObject(rc2, "보스방 발판 목록");
+            rc2.platforms = new BreakablePlatform[0];
+        }
+
+        // 돌진 바닥: 보스는 'BoseRoomDashFloor' 태그 바닥을 밟고 있을 때만 돌진(패턴 2)을 함 → 없으면 점프만 반복했음 (11-29)
+        // 방 양쪽 끝 바닥에 둠 (끝에 착지하면 반대쪽으로 돌진, 가운데서는 플레이어가 가까우면 패턴 1, 체력 절반 이하면 패턴 3)
+        foreach (var d in new[] { ("돌진 바닥 (왼쪽)", 178.8f, 183f), ("돌진 바닥 (오른쪽)", 194f, 198.5f) })
+        {
+            if (br.Find(d.Item1) != null) continue;
+            GameObject g = new GameObject(d.Item1);
+            Undo.RegisterCreatedObjectUndo(g, "돌진 바닥");
+            g.transform.SetParent(br, false);
+            g.transform.position = new Vector3((d.Item2 + d.Item3) * 0.5f, 0.3f, 0f);
+            g.tag = "BoseRoomDashFloor";
+            BoxCollider2D c = g.AddComponent<BoxCollider2D>();
+            c.isTrigger = true;
+            c.size = new Vector2(d.Item3 - d.Item2, 0.6f);
+            log.Add(d.Item1 + ": x " + d.Item2 + "~" + d.Item3);
+        }
+        // 보스 체력바 (보스전 시작하면 화면 위에)
+        if (br.GetComponent<BossHpBar>() == null) { Undo.AddComponent<BossHpBar>(br.gameObject); log.Add("보스 체력바 추가"); }
 
         // 보스 자리: 오른쪽 발판(x 189.5~191.5)과 안 겹치게 x 194.5, 몸 아래가 바닥(0)에 닿게
         Transform bossT = br.Find("ThrombusBoss");
