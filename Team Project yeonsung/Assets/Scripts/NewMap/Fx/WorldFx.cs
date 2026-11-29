@@ -8,7 +8,7 @@ using UnityEngine;
 // 팀원 파일(BreakablePlatform·BossRoomDoor 등)은 안 고치고 상태만 봄.
 public class WorldFx : MonoBehaviour
 {
-    class Watch { public Component c; public BoxCollider2D box; public SpriteRenderer sr; public bool was; public Bounds bounds; public float timer; }
+    class Watch { public Component c; public BoxCollider2D box; public SpriteRenderer sr; public bool was, art = true; public Bounds bounds; public float timer; }
     readonly List<Watch> platforms = new List<Watch>();
     readonly List<Watch> doors = new List<Watch>();
     float scanTimer;
@@ -234,10 +234,17 @@ public class WorldFx : MonoBehaviour
         {
             if (w.c == null) continue;
             bool closed = w.c is BossRoomDoor bd ? bd.IsClosed && bd.gameObject.activeInHierarchy : w.c.gameObject.activeInHierarchy;
-            if (closed) w.bounds = DoorBounds(w.c);
-            if (w.was && !closed) Dissolve(w.bounds);
+            if (closed) { w.bounds = DoorBounds(w.c); w.art = HasArt(w.c); }
+            if (w.was && !closed && w.art) Dissolve(w.bounds);   // 그림 없는(안 보이는) 문은 흩어짐 없음 — 보스방 출구 (11-29)
             w.was = closed;
         }
+    }
+
+    static bool HasArt(Component d)
+    {
+        foreach (SpriteRenderer r in d.GetComponentsInChildren<SpriteRenderer>(false))
+            if (r.sprite != null) return true;
+        return false;
     }
 
     static void Dissolve(Bounds b)

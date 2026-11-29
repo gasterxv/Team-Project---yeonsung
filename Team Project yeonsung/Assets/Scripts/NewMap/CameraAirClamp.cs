@@ -184,8 +184,13 @@ public class CameraAirClamp : MonoBehaviour
             x = Mathf.Clamp(x, pp.x - kx, pp.x + kx);
             y = Mathf.Clamp(y, pp.y - ky, pp.y + ky);
         }
+        // 맵 오른쪽 끝: 화면 오른쪽 가장자리가 rightEdge를 넘지 않음 (보스방 오른쪽 벽 — 출구 밖 빈 곳이 안 보이게, 11-29)
+        if (!float.IsInfinity(rightEdge)) x = Mathf.Min(x, rightEdge - halfW);
         transform.position = new Vector3(x, y, cur.z);
     }
+
+    [Tooltip("화면 오른쪽 끝이 이 x를 넘지 않음 (Infinity = 제한 없음). 메뉴 23이 보스방 오른쪽 벽으로 맞춤")]
+    public float rightEdge = float.PositiveInfinity;
 
     [Tooltip("플레이어가 화면 가장자리에서 최소 이만큼(칸) 안쪽에 보이게")]
     public float keepPlayerInside = 2f;

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // 결과 화면(ResultScene, 팀원 작품) 배경 꾸미기 (11-29).
 // 씬 파일은 건드리지 않고, 결과 화면이 열리면 스스로 붙어서 팀원 'Background' 바로 위(글자·카드·버튼 뒤)에 그림:
 //   ① 가운데가 살짝 밝은 붉은 빛 + 가장자리 어둡게  ② 제목 뒤 붉은 빛이 느린 심장 박자로 숨 쉼
-//   ③ 적혈구가 천천히 떠다님  ④ 청록 치료 알갱이가 위로 올라감  ⑤ 아래쪽 잔잔한 심전도 줄  ⑥ 처음에 검은 화면에서 밝아짐
+//   ③ 적혈구가 천천히 떠다님  ④ 청록 치료 알갱이가 위로 올라감  ⑤ 아래쪽 잔잔한 심전도 줄  ⑥ 처음에 하얀 화면에서 서서히 나타남
 // 그래서 Play를 해야 보임 (Edit 화면에는 안 보임). 끄려면 이 파일의 Boot 줄을 주석 처리.
 public class ResultBackdrop : MonoBehaviour
 {
@@ -115,11 +115,11 @@ public class ResultBackdrop : MonoBehaviour
         er.sizeDelta = new Vector2(0f, 110f);
         er.anchoredPosition = new Vector2(0f, 40f);
 
-        // ⑥ 처음 검은 화면 → 밝아짐 (맨 위에 그림)
-        GameObject f = new GameObject("처음 어둡게", typeof(RectTransform));
+        // ⑥ 처음 하얀 화면 → 서서히 결과 화면 (출구에서 하얗게 밝아진 것에 이어짐, 맨 위에 그림)
+        GameObject f = new GameObject("처음 하얗게", typeof(RectTransform));
         f.transform.SetParent(canvas.transform, false);
         fade = f.AddComponent<RawImage>();
-        fade.color = Color.black;
+        fade.color = Color.white;
         fade.raycastTarget = false;
         Stretch(fade.rectTransform);
         f.transform.SetAsLastSibling();
@@ -175,8 +175,8 @@ public class ResultBackdrop : MonoBehaviour
 
         if (fade != null)
         {
-            float a = 1f - Mathf.Clamp01(time / 0.8f);
-            fade.color = new Color(0f, 0f, 0f, a * a);
+            float a = 1f - Mathf.Clamp01(time / 1.3f);
+            fade.color = new Color(1f, 1f, 1f, a * a);
             if (a <= 0f) { Destroy(fade.gameObject); fade = null; }
         }
     }
