@@ -3552,7 +3552,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &63437183
@@ -13522,7 +13522,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &236092189
@@ -16001,7 +16001,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &272384940
@@ -44298,7 +44298,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &656298940
@@ -47653,7 +47653,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 1
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &701383285
@@ -53014,7 +53014,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 1
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &767288431
@@ -58303,7 +58303,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &841119806
@@ -68766,7 +68766,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &987412833
@@ -117668,7 +117668,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   breakDelay: 0.6
-  restoreDelay: 20
+  restoreDelay: 8
   blinkInterval: 0.1
   topTolerance: 0.1
 --- !u!61 &1695429198

@@ -27,6 +27,8 @@ public class WorldFx : MonoBehaviour
             if (p.GetComponent<PlayerFx>() == null) p.gameObject.AddComponent<PlayerFx>();
         foreach (BossController b in FindObjectsByType<BossController>(FindObjectsSortMode.None))
             if (b.GetComponent<BossFx>() == null) b.gameObject.AddComponent<BossFx>();
+        foreach (BossRoomController r in FindObjectsByType<BossRoomController>(FindObjectsSortMode.None))
+            if (r.GetComponent<BossIntro>() == null) r.gameObject.AddComponent<BossIntro>();   // 보스방 입장 포효 연출
 
         platforms.RemoveAll(w => w.c == null);
         foreach (BreakablePlatform bp in FindObjectsByType<BreakablePlatform>(FindObjectsSortMode.None))
