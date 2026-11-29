@@ -186,7 +186,16 @@ public class PlayerFx : MonoBehaviour
         if (delay > 0f) yield return new WaitForSeconds(delay);
         float dir = Facing;
         Vector2 from = Center + new Vector2(dir * 0.25f, 0.1f);
-        float reach = Mathf.Max(1.2f, p.commonHitboxOffset.x + 0.8f);
+        // 번개 끝 = 공격 판정 상자(PlayerCommonAttack)의 앞쪽 끝 조금 안쪽 → 보이는 만큼 맞음
+        float hitFront = p.commonHitboxOffset.x + 0.5f;
+        if (p.commonHitboxPrefab != null)
+        {
+            BoxCollider2D hb = p.commonHitboxPrefab.GetComponent<BoxCollider2D>();
+            float sx = Mathf.Abs(p.commonHitboxPrefab.transform.localScale.x);
+            if (hb != null) hitFront = p.commonHitboxOffset.x + (hb.offset.x + hb.size.x * 0.5f) * sx;
+        }
+        float tipX = transform.position.x + dir * (hitFront - 0.1f);
+        float reach = Mathf.Max(0.8f, Mathf.Abs(tipX - from.x));
         Vector2 tip = from + new Vector2(dir * reach, 0f);
         GameFx.Flash(from, 0.9f, new Color(0.75f, 0.95f, 1f, 0.9f), 0.1f);   // 손끝 번쩍
         GameFx.Flash(tip, 1.3f, new Color(0.55f, 0.85f, 1f, 0.7f), 0.14f);   // 끝 번쩍
