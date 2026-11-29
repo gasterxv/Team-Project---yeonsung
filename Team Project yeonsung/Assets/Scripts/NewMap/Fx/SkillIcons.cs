@@ -121,7 +121,7 @@ public class SkillIcons : MonoBehaviour
 
     void Update()
     {
-        if (canvasObj == null) return;
+        if (canvasObj == null || dash == null || special == null) return;   // Play 중 코드가 다시 불러와지면 아이콘 정보가 비어서 (오류 방지)
         findTimer -= Time.unscaledDeltaTime;
         if ((player == null || !player.isActiveAndEnabled) && findTimer <= 0f)
         {

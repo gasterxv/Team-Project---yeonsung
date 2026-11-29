@@ -18,13 +18,13 @@ public static class NewMapGuideSigns
     static readonly Def[] Signs =
     {
         new Def { title = "움직이기", x = 3f, y = 4f, rows = new[] { "← →|좌우로 움직이기", "↑|점프" } },
+        // 11-29 사용자: C 설명은 X와 같은 팻말에 (따로 있던 '내려찍기' 팻말은 꺼 둠)
         new Def { title = "대쉬와 공격", x = 11.5f, y = 4f, rows = new[] {
             "Space|대쉬 — 앞으로 빠르게 미끄러지기", "|공중에서도 한 번 쓸 수 있어요",
-            "X|공격 — 길을 막는 백혈구 벽도 부숴요" } },
+            "X|공격 — 길을 막는 백혈구 벽도 부숴요",
+            "C|공중에서 아래로 내려찍기", "|금 간 백혈구 바닥은 내려찍어서 부숴요" } },
         new Def { title = "체력 회복", x = 54f, y = 4f, rows = new[] {   // 완충 방 평평한 바닥
             "F|나노 캡슐로 체력 1칸 회복", "|쓰는 1초 동안 맞으면 취소돼요", "|캡슐은 체크포인트에서 다시 채워져요" } },
-        new Def { title = "내려찍기", x = 70f, y = 4f, rows = new[] {
-            "C|공중에서 아래로 내려찍기", "|금 간 백혈구 바닥은 내려찍어서 부숴요" } },
         new Def { title = "이단 점프", x = 114.3f, y = 3f, rows = new[] {   // 항체(x 113) 오른쪽
             "↑ ↑|공중에서 한 번 더 점프", "|이 방의 항체를 먹으면 쓸 수 있어요" } },
         new Def { title = "튕김 항체", x = 118.9f, y = 19f, rows = new[] {   // 높은 기둥 꼭대기 (오른쪽 공중에 튕김 항체 x 124.5)
@@ -67,6 +67,16 @@ public static class NewMapGuideSigns
             Undo.RegisterCreatedObjectUndo(g, GroupName);
             g.transform.SetParent(root.transform, false);
             group = g.transform;
+        }
+
+        // 목록에서 빠진 팻말은 꺼 둠 (지우지 않음)
+        foreach (Transform old in group)
+        {
+            bool listed = System.Array.Exists(Signs, d => "[팻말] " + d.title == old.name);
+            if (listed || !old.gameObject.activeSelf) continue;
+            Undo.RecordObject(old.gameObject, "팻말 끔");
+            old.gameObject.SetActive(false);
+            log.Add("목록에 없는 팻말 끔: " + old.name);
         }
 
         Physics2D.SyncTransforms();

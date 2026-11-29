@@ -46,6 +46,8 @@ public static class NewMapCommandWatcher
                     sv.LookAt(c, Quaternion.identity, half * Mathf.Sqrt(aspect * aspect + 1f), true, true);
                     sv.Repaint();
                 }
+                else if (line == "menu Assets/Refresh" && EditorApplication.isPlaying)
+                    Debug.LogWarning("[새맵 명령] Play 중이라 코드 다시 불러오기를 안 했어요. (Play 중에 하면 오류가 남)");
                 else if (line.StartsWith("menu ")) EditorApplication.ExecuteMenuItem(line.Substring(5));
                 else if (line == "save") EditorSceneManager.SaveOpenScenes();
                 else if (line == "reload")

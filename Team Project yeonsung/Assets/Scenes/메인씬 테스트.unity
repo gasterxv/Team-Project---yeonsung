@@ -63525,7 +63525,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &892156272
 Transform:
   m_ObjectHideFlags: 0
@@ -64706,6 +64706,9 @@ MonoBehaviour:
   - "Space|\uB300\uC26C \u2014 \uC55E\uC73C\uB85C \uBE60\uB974\uAC8C \uBBF8\uB044\uB7EC\uC9C0\uAE30"
   - "|\uACF5\uC911\uC5D0\uC11C\uB3C4 \uD55C \uBC88 \uC4F8 \uC218 \uC788\uC5B4\uC694"
   - "X|\uACF5\uACA9 \u2014 \uAE38\uC744 \uB9C9\uB294 \uBC31\uD608\uAD6C \uBCBD\uB3C4
+    \uBD80\uC234\uC694"
+  - "C|\uACF5\uC911\uC5D0\uC11C \uC544\uB798\uB85C \uB0B4\uB824\uCC0D\uAE30"
+  - "|\uAE08 \uAC04 \uBC31\uD608\uAD6C \uBC14\uB2E5\uC740 \uB0B4\uB824\uCC0D\uC5B4\uC11C
     \uBD80\uC234\uC694"
   range: {x: 2.6, y: 3}
 --- !u!212 &910832630

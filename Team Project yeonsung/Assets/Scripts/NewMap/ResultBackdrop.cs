@@ -127,7 +127,7 @@ public class ResultBackdrop : MonoBehaviour
 
     void Update()
     {
-        if (self == null) return;
+        if (self == null || cells == null || motes == null) return;   // Play 중 코드가 다시 불러와지면 목록이 비어서 (오류 방지)
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
         time += dt;
         Vector2 size = Size();
