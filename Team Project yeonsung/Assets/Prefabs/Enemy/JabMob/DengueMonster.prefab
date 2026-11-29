@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: -2141721429914866284}
   - component: {fileID: 5602908396005935725}
   - component: {fileID: 7452063771272705658}
+  - component: {fileID: 7339201566014517231}
+  - component: {fileID: 7816450952398764123}
   m_Layer: 8
   m_Name: DengueMonster
   m_TagString: Untagged
@@ -159,6 +161,19 @@ MonoBehaviour:
   deathCleanupDelay: 1.3
   attackReturnDuration: 0.35
   attackStartMargin: 0
+--- !u!114 &7339201566014517231
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7770212493554130551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4097d25331f9434ebd2fa7c2612b27be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  attackVolume: 1
 --- !u!50 &3492859720984353035
 Rigidbody2D:
   serializedVersion: 5
@@ -763,3 +778,15 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 581573119624794604, guid: f392fe98f07546249b2e3e33a6d7617a, type: 3}
   m_PrefabInstance: {fileID: 4621996957503409141}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7816450952398764123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7770212493554130551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a5fe87f9b4744e48582ae52fcc432c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

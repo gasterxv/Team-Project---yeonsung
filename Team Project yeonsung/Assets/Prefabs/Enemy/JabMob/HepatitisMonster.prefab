@@ -16,6 +16,8 @@ GameObject:
   - component: {fileID: 3253520488661432831}
   - component: {fileID: 315724500749397662}
   - component: {fileID: 5701076517368187166}
+  - component: {fileID: 7463912058846731250}
+  - component: {fileID: 6942751083569420176}
   m_Layer: 8
   m_Name: HepatitisMonster
   m_TagString: Untagged
@@ -767,3 +769,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 581573119624794604, guid: f392fe98f07546249b2e3e33a6d7617a, type: 3}
   m_PrefabInstance: {fileID: 4621996957503409141}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7463912058846731250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7770212493554130551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a343dc11ed4d5ea4dfbaf3a2609e39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6942751083569420176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7770212493554130551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a5fe87f9b4744e48582ae52fcc432c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
