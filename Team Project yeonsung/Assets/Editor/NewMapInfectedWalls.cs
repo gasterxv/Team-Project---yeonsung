@@ -5,6 +5,7 @@ using UnityEngine;
 // [11-29] 작가님 감염벽 그림(감염벽_01·02·03)을 아직 보라 네모였던 벽들에 넣음.
 //   - 웨이브 방 감염벽 2개: 웨이브가 시작되면 위에서 이 그림이 자라나 통로를 막음 (WaveRoom.wallPieces)
 //   - 보스방 입구·출구 문 2개: 보라 네모 대신 이 그림 (문이 열리면 같이 사라짐)
+//   - 노란 문(감염된 문): 주황 네모 대신 이 그림 (감염핵을 부수면 같이 사라짐)
 // 메뉴: Tools > 새맵 > 20. 감염벽 그림 넣기 (여러 번 눌러도 같은 결과)
 public static class NewMapInfectedWalls
 {
@@ -64,6 +65,28 @@ public static class NewMapInfectedWalls
             art.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(dls.x)), 1f / Mathf.Max(0.0001f, Mathf.Abs(dls.y)), 1f);
             int n = InfectedWallArt.Build(art.transform, pieces, DoorArtWidth, b.size.y, layer, order).Count;
             log += d.name + ": 감염벽 그림 " + n + "조각 (높이 " + b.size.y.ToString("0.0") + ")\n";
+        }
+
+        // 노란 문(감염된 문): 감염핵을 부수면 문 오브젝트가 통째로 꺼지므로 자식 그림도 같이 사라짐
+        foreach (InfectedDoor d in Object.FindObjectsByType<InfectedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            SpriteRenderer box = d.GetComponent<SpriteRenderer>();
+            if (box == null) { log += d.name + ": 그림 칸이 없어서 건너뜀\n"; continue; }
+            Transform old = d.transform.Find(DoorArtName);
+            if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+            Vector3 ls = d.transform.lossyScale;
+            Vector2 size = box.drawMode != SpriteDrawMode.Simple ? box.size : (Vector2)box.sprite.bounds.size;
+            size = Vector2.Scale(size, new Vector2(Mathf.Abs(ls.x), Mathf.Abs(ls.y)));   // 그림 칸 1.2 × 4.4 (벽에 박힌 느낌)
+            Undo.RecordObject(box, "감염벽 그림");
+            box.enabled = false;   // 주황 네모는 지우지 않고 끄기만
+
+            GameObject art = new GameObject(DoorArtName);
+            Undo.RegisterCreatedObjectUndo(art, "감염벽 그림");
+            art.transform.SetParent(d.transform, false);
+            art.transform.position = new Vector3(d.transform.position.x, d.transform.position.y + size.y * 0.5f, d.transform.position.z);
+            art.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(ls.x)), 1f / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
+            int n = InfectedWallArt.Build(art.transform, pieces, size.x, size.y, box.sortingLayerID, box.sortingOrder).Count;
+            log += d.name + ": 감염벽 그림 " + n + "조각 (높이 " + size.y.ToString("0.0") + ")\n";
         }
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
