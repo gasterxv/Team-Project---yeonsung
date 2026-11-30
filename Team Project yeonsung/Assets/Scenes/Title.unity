@@ -905,7 +905,6 @@ GameObject:
   - component: {fileID: 1164878339}
   - component: {fileID: 1164878338}
   - component: {fileID: 1164878337}
-  - component: {fileID: 1164878336}
   m_Layer: 0
   m_Name: "Setting \uBC84\uD2BC"
   m_TagString: Untagged
@@ -933,18 +932,6 @@ RectTransform:
   m_AnchoredPosition: {x: 125, y: -672}
   m_SizeDelta: {x: 436, y: 128}
   m_Pivot: {x: 0, y: 1}
---- !u!114 &1164878336
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1164878334}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb52deea8d6c63f49886f17409b9c002, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1164878337
 MonoBehaviour:
   m_ObjectHideFlags: 0

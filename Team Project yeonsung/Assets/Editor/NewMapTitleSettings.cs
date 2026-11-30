@@ -44,6 +44,9 @@ public static class NewMapTitleSettings
         Text label = setting.GetComponentInChildren<Text>(true);
         if (label != null) { Undo.RecordObject(label, "SETTING 버튼"); label.text = "Setting"; }
 
+        // [12-01 버그 수정] QUIT 버튼을 복사하면서 팀원 QuitButton(누르면 게임 종료)까지 따라와서 SETTING을 누르면 게임이 꺼졌음 → 떼어 냄
+        foreach (QuitButton q in setting.GetComponents<QuitButton>()) Undo.DestroyObjectImmediate(q);
+
         Button button = setting.GetComponent<Button>();
         Undo.RecordObject(button, "SETTING 버튼");
         for (int i = button.onClick.GetPersistentEventCount() - 1; i >= 0; i--) UnityEventTools.RemovePersistentListener(button.onClick, i);
