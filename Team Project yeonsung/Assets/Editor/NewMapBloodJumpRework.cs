@@ -9,13 +9,15 @@ using UnityEngine;
 // 모양 (왼쪽 → 오른쪽):
 //   항체 방 x 112~118 (발판 없음, 바닥에 튕김 항체 하나) | 낮은 벽 = 기둥 x 118~119.5, 높이 16 → 10
 //   혈류 x 119.5~156.3 (오른쪽 끝까지 넓힘) 위에: 튕김 항체 1 (123.3, 3.7) · 천장에서 내려온 벽 x 128.2~129.6 (아래 끝 6.6)
-//   · 그 밑 부서지는 발판 x 127.2~130.4 (윗면 2.4) · 높은 발판 x 135~138 (윗면 13) · 튕김 항체 2 (141.2, 2.7, 힘 15)
-//   · 높은 벽 x 144.6~146 (꼭대기 15.3) · 위아래 혈소판 x 149.1~152.6 (윗면 2.5 ↔ 13, 4.5초 왕복) | 보스 앞 공간 바닥 x 156.3~
+//   · 그 밑 부서지는 발판 x 127.2~130.4 (윗면 2.4) · 높은 발판 x 135~138 (윗면 13) · 천장 벽 2 x 140.4~141.4 (아래 끝 15.6)
+//   · 튕김 항체 2 (143.8, 2.7, 힘 16.5, 높은 벽 바로 왼쪽) · 높은 벽 x 144.6~146 (꼭대기 15.3)
+//   · 위아래 혈소판 x 149.1~152.6 (윗면 2.5 ↔ 13, 4.5초 왕복) | 보스 앞 공간 바닥 x 156.3~
 //
-// 들어가기 (오른쪽에서): 혈소판이 내려왔을 때 올라타기 → 꼭대기에서 높은 벽 넘기 → 높은 발판 → 벽 밑 부서지는 발판(빨리 지나가기)
+// 들어가기 (오른쪽에서): 혈소판이 내려왔을 때 올라타기 → 꼭대기에서 높은 벽 넘기 → 벽 왼쪽으로 미끄러져 튕김 항체 2 위
+//   → 튕김 항체 2에 C + 왼쪽으로 (천장 벽 2 밑을 아슬아슬) → 높은 발판 → 벽 밑 부서지는 발판(빨리 지나가기)
 //   → 튕김 항체 1에 C → 낮은 벽 넘어 항체 방
-// 나오기: 방 안 튕김 항체에 C → 낮은 벽 넘기 → (튕김 항체 1에 연속 C 또는) 부서지는 발판 → 점프+대쉬로 튕김 항체 2에 C
-//   → 높은 발판 → 점프+대쉬로 높은 벽 넘기 → 혈소판 → 오른쪽 출구
+// 나오기: 방 안 튕김 항체에 C → 낮은 벽 넘기 → (튕김 항체 1에 연속 C 또는) 부서지는 발판 → 점프+대쉬로 튕김 항체 2
+//   → C로 곧장 위 (높은 벽 옆을 아슬아슬) → 높은 벽 넘어 혈소판 → 오른쪽 출구
 // (일반 점프 최고 약 3.7칸·달리며 약 11칸, 대쉬 3칸, C는 바로 아래로 떨어짐, 튕김 힘 13 → 약 8.6칸 위)
 public static class NewMapBloodJumpRework
 {
@@ -47,7 +49,10 @@ public static class NewMapBloodJumpRework
         {
             Block(pillar, "[혈류맵] 천장에서 내려온 벽", 128.2f, 129.6f, 6.6f, 20f);
             Block(pillar, "[혈류맵] 높은 벽", 144.6f, 146f, -2.5f, 15.3f);   // 16이면 점프+대쉬로도 모서리에 걸림 (Play로 확인) → 15.3
-            log.Add("새 땅: 천장에서 내려온 벽 x 128.2~129.6 (아래 끝 6.6), 높은 벽 x 144.6~146 (꼭대기 15.3)");
+            // 11-30 사용자: 높은 발판 오른쪽에 천장에서 내려온 벽 하나 더 (사용자 표시 자리) — 얇게(1칸), 아래 끝 15.6으로 짧게
+            // → 높은 발판에서 높은 벽으로 바로 점프하면 머리가 걸림. 튕김 항체 2를 써야 함 (곧장 위 = 높은 벽 넘어 혈소판, 왼쪽으로 = 이 벽 밑을 아슬아슬 지나 높은 발판)
+            Block(pillar, "[혈류맵] 천장에서 내려온 벽 2", 140.4f, 141.4f, 15.6f, 20f);
+            log.Add("새 땅: 천장에서 내려온 벽 x 128.2~129.6 (아래 끝 6.6), 높은 벽 x 144.6~146 (꼭대기 15.3), 천장 벽 2 x 140.4~141.4 (아래 끝 15.6)");
         }
 
         // ---- 혈류를 오른쪽 끝까지 ----
@@ -68,7 +73,7 @@ public static class NewMapBloodJumpRework
             if (tmpl != null)
             {
                 GameObject high = Clone(tmpl.gameObject, plats, "발판 (혈류맵 높은 발판)");
-                // 오른쪽 끝 138: 여기서 달리며 점프(대쉬 쓰면 여유)로 높은 벽(144.6~146, 꼭대기 15.3)을 넘음 (137이면 거의 불가능했음 — Play로 확인)
+                // (천장 벽 2가 생겨서 여기서 높은 벽으로 바로는 못 감 — 튕김 항체 2에서 왼쪽으로 올라오는 곳)
                 PlaceTop(high, 135f, 138f, 13f);
                 log.Add("높은 발판 x 135~138 윗면 13");
             }
@@ -104,12 +109,13 @@ public static class NewMapBloodJumpRework
             Box(o1.gameObject, 123.3f, 3.7f);
             Undo.RecordObject(o1, "튕김 항체"); o1.bounceSpeed = 13f;
             BounceAntibody b2 = Clone(o1.gameObject, o1.transform.parent, "[C 튕김 항체 혈류맵 2]").GetComponent<BounceAntibody>();
-            Box(b2.gameObject, 141.2f, 2.7f);
-            Undo.RecordObject(b2, "튕김 항체"); b2.bounceSpeed = 15f;   // 높은 발판(13)까지
+            // 높은 벽 바로 왼쪽 (벽을 타고 미끄러져 내려오면 그 위에 떨어짐). 힘 16.5 → 약 17까지: 높은 벽(15.3)을 넘음
+            Box(b2.gameObject, 143.8f, 2.7f);
+            Undo.RecordObject(b2, "튕김 항체"); b2.bounceSpeed = 16.5f;
             BounceAntibody b3 = Clone(o1.gameObject, o1.transform.parent, "[C 튕김 항체 항체 방]").GetComponent<BounceAntibody>();
             Box(b3.gameObject, 116f, 1.5f);
             Undo.RecordObject(b3, "튕김 항체"); b3.bounceSpeed = 13.5f;  // 바닥 근처에서 낮은 벽(10) 넘기
-            log.Add("튕김 항체: 1 (123.3, 3.7) 힘 13 / 2 (141.2, 2.7) 힘 15 / 항체 방 (116, 1.5) 힘 13.5");
+            log.Add("튕김 항체: 1 (123.3, 3.7) 힘 13 / 2 (143.8, 2.7) 힘 16.5 / 항체 방 (116, 1.5) 힘 13.5");
         }
         else log.Add("!! 튕김 항체 O1을 못 찾음");
 
@@ -154,6 +160,19 @@ public static class NewMapBloodJumpRework
 
     [MenuItem("Tools/새맵/테스트 이동/점프 기록 켜기·끄기 (시험)", true)]
     static bool OnlyInPlay2() { return EditorApplication.isPlaying; }
+
+    // 시험용 (Play 중): 튕김 항체 진단 기록 켜기 (닿음·튕김 이유를 Console에)
+    [MenuItem("Tools/새맵/테스트 이동/튕김 항체 진단 켜기 (시험)")]
+    static void BounceDiag()
+    {
+        var f = typeof(BounceAntibody).GetField("showDebugLog", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        int n = 0;
+        foreach (BounceAntibody b in Object.FindObjectsByType<BounceAntibody>(FindObjectsSortMode.None)) { f?.SetValue(b, true); n++; }
+        Debug.Log("[새맵 테스트] 튕김 항체 진단 켬 " + n + "개");
+    }
+
+    [MenuItem("Tools/새맵/테스트 이동/튕김 항체 진단 켜기 (시험)", true)]
+    static bool OnlyInPlay3() { return EditorApplication.isPlaying; }
 
     // ---------------- 찾기 ----------------
     static GameObject BlockAt(Transform group, float x, float y)
