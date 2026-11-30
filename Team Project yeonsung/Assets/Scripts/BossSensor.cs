@@ -220,8 +220,23 @@ public class BossSensor : MonoBehaviour
             other.TryGetComponent<PlayerHitbox>(out var hitbox) &&
             owner != null)
         {
-            owner.Damaged(hitbox.GiveDamage());
+            // [11-30 버그 수정] 보스 몸 충돌 칸이 여러 개라 공격 판정 하나가 두 칸에 동시에 닿으면 두 번 맞던 것
+            // → 공격 판정(C 한 번·X 한 번마다 새로 생김) 하나는 보스에게 한 번만 피해를 줌
+            if (!AlreadyHit(owner, hitbox)) owner.Damaged(hitbox.GiveDamage());
         }
+    }
+
+    private static readonly Dictionary<BossController, HashSet<int>> hitBy = new Dictionary<BossController, HashSet<int>>();
+    private static bool AlreadyHit(BossController boss, PlayerHitbox hitbox)
+    {
+        if (!hitBy.TryGetValue(boss, out HashSet<int> ids))
+        {
+            if (hitBy.Count > 8) hitBy.Clear();   // 사라진 보스 기록 정리
+            ids = new HashSet<int>();
+            hitBy[boss] = ids;
+        }
+        if (ids.Count > 64) ids.Clear();   // 오래된 공격 판정 기록 정리 (이미 사라진 것들)
+        return !ids.Add(hitbox.GetInstanceID());
     }
 
     private void HandleExit(Collider2D other)
@@ -239,4 +254,4 @@ public class BossSensor : MonoBehaviour
         playerBody = null;
         playerColliders = null;
     }
-}
+}

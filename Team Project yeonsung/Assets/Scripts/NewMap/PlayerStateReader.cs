@@ -47,7 +47,7 @@ public static class PlayerStateReader
         {
             return (PlayerHitbox.PlayerAttackType)HitboxTypeField.GetValue(hitbox) == PlayerHitbox.PlayerAttackType.Falling;
         }
-        return hitbox.GiveDamage() >= 30;
+        return hitbox.GiveDamage() >= 20;   // 11-30: C 위력 30 → 20
     }
 
     static readonly FieldInfo PhaseField = typeof(PlayerController).GetField("specialPhase", Flags);

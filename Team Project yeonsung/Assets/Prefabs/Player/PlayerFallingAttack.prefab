@@ -94,7 +94,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerattackType: 1
   CommonAttack: 10
-  FallingAttack: 30
+  FallingAttack: 20
 --- !u!212 &2428969260425079915
 SpriteRenderer:
   m_ObjectHideFlags: 0
