@@ -46,7 +46,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("공격 설정 (바라보는 방향 앞쪽)")]
     public KeyCode attackKey = KeyCode.X;   // 공격 키
-    public int attackDamage = 1;            // 적에게 주는 대미지 (히트박스 프리팹을 쓰면 PlayerHitbox의 값이 쓰여서 무시됨)
+    public int attackDamage = 20;            // 적에게 주는 대미지 (히트박스 프리팹을 쓰면 PlayerHitbox의 값이 쓰여서 무시됨)
     public float attackRange = 1f;          // 앞쪽 사거리 (예전 방식일 때 히트박스 가로 길이)
     public float attackHeight = 1f;         // 히트박스 세로 길이 (예전 방식일 때)
     public float attackOffsetX = 0.5f;      // 플레이어 몸에서 히트박스가 시작되는 거리 (예전 방식일 때)
@@ -72,7 +72,7 @@ public class PlayerController : MonoBehaviour
     [Header("특수공격(낙하공격) 설정")]
     public KeyCode specialKey = KeyCode.C;  // 특수공격 키
     public float specialCooldown = 5f;      // 쿨타임(초), 사용 시점부터 계산
-    public int specialDamage = 3;           // 특수공격 대미지 (히트박스 프리팹을 쓰면 PlayerHitbox의 값이 쓰여서 무시됨)
+    public int specialDamage = 40;           // 특수공격 대미지 (히트박스 프리팹을 쓰면 PlayerHitbox의 값이 쓰여서 무시됨)
     public float specialDriftTime = 0.1f;   // C를 누른 직후, 누르고 있는 이동 방향으로 천천히 움직이는 시간(초)
     public float specialDriftSpeed = 2f;    // 그때의 이동 속도 (이동 속도보다 작게 하면 느리게 움직임)
     public float specialHoverTime = 0.25f;  // 낙하 전에 공중에서 멈춰 있는 전체 시간(초) (이동 시간 포함)

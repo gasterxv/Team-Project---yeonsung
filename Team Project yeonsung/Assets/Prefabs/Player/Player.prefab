@@ -72,7 +72,7 @@ MonoBehaviour:
   dashCooldown: 0.8
   dashIgnoreGravity: 1
   attackKey: 120
-  attackDamage: 1
+  attackDamage: 20
   attackRange: 1
   attackHeight: 1
   attackOffsetX: 0.5
@@ -94,7 +94,7 @@ MonoBehaviour:
   scaleEffectToHitbox: 1
   specialKey: 99
   specialCooldown: 3
-  specialDamage: 3
+  specialDamage: 40
   specialDriftTime: 0.1
   specialDriftSpeed: 2
   specialHoverTime: 0.25

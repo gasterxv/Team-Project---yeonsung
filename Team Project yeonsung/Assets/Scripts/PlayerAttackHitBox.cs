@@ -9,8 +9,8 @@ public class PlayerHitbox : MonoBehaviour
     }
 
     [SerializeField] private PlayerAttackType playerattackType;
-    [SerializeField] private int CommonAttack = 10;
-    [SerializeField] private int FallingAttack = 30;
+    [SerializeField] private int CommonAttack = 20;
+    [SerializeField] private int FallingAttack = 40;
 
     public int GiveDamage()
     {
