@@ -147,7 +147,7 @@ public class BossController : MonoBehaviour
             animator == null || animator.runtimeAnimatorController == null ||
             spriteRenderer == null || pattern1Sensor == null || bodySensor == null)
         {
-            Debug.LogError("보스의 Body, Boss Body Collider, Ground Check, Sprite Renderer, Animator 및 두 Sensor를 연결하세요.", this);
+            //Debug.LogError("보스의 Body, Boss Body Collider, Ground Check, Sprite Renderer, Animator 및 두 Sensor를 연결하세요.", this);
             enabled = false;
             return;
         }
@@ -163,7 +163,7 @@ public class BossController : MonoBehaviour
         {
             if (!animator.HasState(0, Animator.StringToHash("Base Layer." + state)))
             {
-                Debug.LogError("Animator Base Layer에서 상태를 찾지 못했습니다: " + state, this);
+                //Debug.LogError("Animator Base Layer에서 상태를 찾지 못했습니다: " + state, this);
                 enabled = false;
             }
         }
@@ -329,6 +329,9 @@ public class BossController : MonoBehaviour
         if (IsPattern(currentState) && nextState != BossState.Death) return;
         currentState = nextState;
         EnterState();
+        Debug.Log(
+    $"[보스 상태 변경] {currentState} → {nextState}\n{System.Environment.StackTrace}",
+    this);
     }
 
     private void EnterState()
@@ -851,6 +854,9 @@ public class BossController : MonoBehaviour
         }
         currentHP = Mathf.Max(0, currentHP - damageValue);
         if (currentHP <= 0) ChangeState(BossState.Death);
+        Debug.Log(
+    $"[보스 피격 호출] 상태={currentState}, 피해={damageValue}, " +$"누적={waitingHitCount}, 시작기준={hitsRequiredToStart}\n{System.Environment.StackTrace}",
+    this);
     }
 
     private void EnterDeath()
