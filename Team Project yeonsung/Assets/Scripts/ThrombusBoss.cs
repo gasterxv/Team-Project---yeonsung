@@ -60,6 +60,7 @@ public class BossController : MonoBehaviour
     [SerializeField, Range(15f, 75f)] private float pattern3LaunchAngle = 45f;
     [SerializeField, Min(1)] private int pattern3BounceLimit = 4;
     [SerializeField, Range(0.1f, 0.5f)] private float pattern3MinAxis = 0.35f;
+    [SerializeField, Range(0f, 40f)] private float pattern3RandomAngle = 20f;   // [11-30] 튕길 때 무작위로 트는 최대 각도
     [Tooltip("물리 반사는 즉시 처리하고 충돌 스프라이트만 이 시간 동안 표시합니다.")]
     [SerializeField, Min(0.02f)] private float pattern3ImpactDuration = 0.12f;
     [Header("현재 상태 (확인용)")]
@@ -406,13 +407,41 @@ public class BossController : MonoBehaviour
     {
         if (currentState != BossState.Walk || playerBodyCollider == null) return;
         if (patternGapRemaining > 0f) return;
-        // [11-30] 쓸 수 있는 패턴 중 무작위 (예전: 3 → 2 → 1 순서로 먼저 되는 것)
-        System.Collections.Generic.List<BossState> can = new System.Collections.Generic.List<BossState>();
-        if (currentHP <= maxHP * 0.5f && pattern3Cooldown <= 0f) can.Add(BossState.Pattern3);
-        if (bodySensor.IsTouchingDashFloor && pattern2Cooldown <= 0f) can.Add(BossState.Pattern2);
-        if (pattern1Sensor.HasPlayer && !bodySensor.IsTouchingDashFloor && pattern1Cooldown <= 0f) can.Add(BossState.Pattern1);
-        if (can.Count > 0) ChangeState(can[Random.Range(0, can.Count)]);
+        // [11-30 사용자] 구르기만 너무 많이 나와서 '한 바퀴' 방식으로 바꿈:
+        //   한 바퀴 = 구르기(패턴 2) 2번 + 높이 점프(패턴 1) 1번, 체력 절반 이하(2페이즈)부터 벽 튕기기(패턴 3) 1번 추가
+        //   바퀴 안 순서는 섞고, 새 바퀴 첫 패턴이 바로 전 패턴과 같으면 바꿔서 같은 게 3번 연속 안 나오게 함
+        //   (예전: 보스가 돌진 바닥 위면 구르기, 아니면 점프 → 방이 넓어진 뒤 거의 구르기만 나왔음)
+        bool phase2 = currentHP <= maxHP * 0.5f;
+        if (patternBag.Count == 0)
+        {
+            patternBag.Add(BossState.Pattern2);
+            patternBag.Add(BossState.Pattern2);
+            patternBag.Add(BossState.Pattern1);
+            bagHasPattern3 = phase2;
+            if (phase2) patternBag.Add(BossState.Pattern3);
+            for (int i = patternBag.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                BossState t = patternBag[i]; patternBag[i] = patternBag[j]; patternBag[j] = t;
+            }
+            if (patternBag[0] == lastPattern)
+                for (int i = 1; i < patternBag.Count; i++)
+                    if (patternBag[i] != lastPattern) { BossState t = patternBag[0]; patternBag[0] = patternBag[i]; patternBag[i] = t; break; }
+        }
+        else if (phase2 && !bagHasPattern3)   // 바퀴 도중에 2페이즈가 되면 이번 바퀴에 벽 튕기기를 끼워 넣음
+        {
+            bagHasPattern3 = true;
+            patternBag.Insert(Random.Range(0, patternBag.Count + 1), BossState.Pattern3);
+        }
+        BossState next = patternBag[0];
+        patternBag.RemoveAt(0);
+        lastPattern = next;
+        ChangeState(next);
     }
+
+    private readonly System.Collections.Generic.List<BossState> patternBag = new System.Collections.Generic.List<BossState>();
+    private bool bagHasPattern3;
+    private BossState lastPattern = BossState.Walk;
 
     private void UpdatePattern1()
     {
@@ -655,7 +684,8 @@ public class BossController : MonoBehaviour
             StopHorizontal();
             if (!AnimationFinished(P3Ready) || !IsGrounded()) return;
             phase = PatternPhase.Active;
-            float angle = pattern3LaunchAngle * Mathf.Deg2Rad;
+            // [11-30 사용자] 튕기는 길이 매번 같지 않게: 처음 뛰는 각도를 ±15도 무작위 (45도면 30~60도)
+            float angle = (pattern3LaunchAngle + Random.Range(-pattern3RandomAngle * 0.75f, pattern3RandomAngle * 0.75f)) * Mathf.Deg2Rad;
             ApplyPattern3Impulse(new Vector2(facingDirection * Mathf.Cos(angle), Mathf.Sin(angle)));
             PlayAnimation(P3Jump);
             return;
@@ -737,6 +767,8 @@ public class BossController : MonoBehaviour
             return;
         }
         Vector2 reflected = Vector2.Reflect(incoming.normalized, normal).normalized;
+        // [11-30 사용자] 튕길 때마다 방향을 ±pattern3RandomAngle도 무작위로 틀어서 길이 정해져 있지 않게
+        reflected = (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-pattern3RandomAngle, pattern3RandomAngle)) * reflected);
         float xSign = reflected.x < 0f ? -1f : reflected.x > 0f ? 1f : facingDirection;
         float ySign = reflected.y < 0f ? -1f : 1f;
         reflected = new Vector2(xSign * Mathf.Max(Mathf.Abs(reflected.x), pattern3MinAxis),

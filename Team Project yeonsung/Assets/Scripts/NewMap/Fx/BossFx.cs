@@ -13,6 +13,8 @@ public class BossFx : MonoBehaviour
     static readonly FieldInfo BodyField = typeof(BossController).GetField("bossBodyCollider", F);
     static readonly FieldInfo SpriteField = typeof(BossController).GetField("spriteRenderer", F);
     static readonly FieldInfo MaxField = typeof(BossController).GetField("maxHP", F);
+    static readonly FieldInfo BounceField = typeof(BossController).GetField("pattern3BounceCount", F);
+    int lastBounces;
     bool enraged;
     float wispTimer;
 
@@ -148,16 +150,39 @@ public class BossFx : MonoBehaviour
             }
         }
 
-        // ---------- 패턴 3: 부딪힐 때마다 ----------
-        if (st == BossController.BossState.Pattern3 && lastVel.sqrMagnitude > 25f && Vector2.Dot(lastVel, v) < 0f)
+        // ---------- 패턴 3: 카메라를 뒤로 빼서 보스방 전체 + 부딪힐 때마다 콰광 ----------
+        if (st == BossController.BossState.Pattern3)
         {
-            Vector2 d = lastVel.normalized;
-            Vector2 hit = (Vector2)box.center + Vector2.Scale(d, box.extents);
-            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-            GameFx.Flash(hit, 2.2f, new Color(1f, 0.85f, 0.85f, 0.8f), 0.1f);
-            GameFx.RingWave(hit, 0.5f, 3.2f, 0.3f, new Color(1f, 0.55f, 0.65f, 0.9f), 0.4f, ang);
-            GameFx.Debris(hit, 10, 0.8f, 55f, ang + 180f);
+            BossCamZoom.Want();
+            int bounces = BounceField != null ? (int)BounceField.GetValue(b) : 0;
+            bool bounced = bounces > lastBounces && lastState == BossController.BossState.Pattern3;
+            bool landed = lastPhase == "Active" && phase == "Recovery";
+            if ((bounced || landed) && lastVel.sqrMagnitude > 1f)
+            {
+                Vector2 d = lastVel.normalized;
+                Vector2 hit = (Vector2)box.center + Vector2.Scale(d, box.extents);
+                float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                float big = landed ? 1.5f : 1f;
+                GameFx.Flash(hit, 4f * big, new Color(1f, 0.9f, 0.85f, 0.9f), 0.14f);
+                GameFx.Flash(box.center, 6f * big, new Color(1f, 0.35f, 0.35f, 0.35f), 0.12f);
+                GameFx.RingWave(hit, 0.6f, 6f * big, 0.35f, new Color(1f, 0.5f, 0.6f, 0.95f), 0.4f, ang);
+                GameFx.RingWave(hit, 0.4f, 4f * big, 0.3f, new Color(1f, 1f, 1f, 0.85f), 0.4f, ang);
+                GameFx.Debris(hit, Mathf.RoundToInt(22 * big), 1.3f, 65f, ang + 180f);
+                GameFx.Dust(hit, 10, 0f, 5f, 0.9f);
+                GameFx.BloodDrops(hit, 8, 7f);
+                ScreenShake.Shake(0.55f * big, 0.28f);
+                GameFx.HitStop(landed ? 0.09f : 0.045f);
+            }
+            // 날아가는 동안 잔상
+            trailTimer -= Time.deltaTime;
+            if (phase == "Active" && sr != null && trailTimer <= 0f && v.sqrMagnitude > 25f)
+            {
+                trailTimer = 0.05f;
+                GameFx.Ghost(sr, new Color(1f, 0.4f, 0.45f, 0.5f), 0.22f);
+            }
+            lastBounces = bounces;
         }
+        else lastBounces = 0;
 
         // ---------- 맞을 때 ----------
         int hp = b.CurrentHP;

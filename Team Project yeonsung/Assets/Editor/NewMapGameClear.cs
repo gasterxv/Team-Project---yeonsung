@@ -177,11 +177,48 @@ public static class NewMapGameClear
     static int shotRound;
     static float shotStart;
     static int shotNext;
-    static readonly float[] ShotTimes = { 0.03f, 0.15f, 0.5f, 1.2f };
+    static readonly float[] HitTimes = { 0.03f, 0.15f, 0.5f, 1.2f };
+    static readonly float[] BounceTimes = { 0.6f, 1.2f, 1.8f, 2.6f, 3.4f, 4.4f, 5.6f, 7f, 8.5f };
+    static float[] ShotTimes = HitTimes;
     [MenuItem("Tools/새맵/테스트 이동/보스 맞히고 화면 찍기 (시험)")]
     static void HurtBossShots()
     {
         HurtBoss();
+        StartShots(HitTimes);
+    }
+
+    // 시험용 (Play 중): 보스 벽 튕기기(패턴 3)를 바로 시작하고 여러 번 화면을 찍음 (Temp/hpshot_번호_순서.png)
+    [MenuItem("Tools/새맵/테스트 이동/보스 벽 튕기기 바로 + 화면 찍기 (시험)")]
+    static void BounceShots()
+    {
+        var change = typeof(BossController).GetMethod("ChangeState", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        foreach (BossController b in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+            if (change != null) change.Invoke(b, new object[] { BossController.BossState.Pattern3 });
+        StartShots(BounceTimes);
+    }
+
+    // 시험용: 보스방 근처(x 170~225)에 걸친 큰 그림(가로나 세로 6 이상)을 콘솔에 적기 — 배경이 뭔지 확인
+    [MenuItem("Tools/새맵/테스트 이동/보스방 큰 그림 적기 (시험)")]
+    static void DumpBossRoomArt()
+    {
+        var area = new Rect(170f, -10f, 55f, 30f);
+        string s = "[새맵 테스트] 보스방 큰 그림:";
+        foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            Bounds b = r.bounds;
+            if (b.size.x < 2.5f && b.size.y < 2.5f) continue;
+            if (b.max.x < 185f || b.min.x > 200f || b.max.y < 2f || b.min.y > 8f) continue;   // 보스방 가운데를 덮는 것만
+            string path = r.name; for (Transform t = r.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+            s += "\n  " + path + " | x " + b.min.x.ToString("0.#") + "~" + b.max.x.ToString("0.#") + " y " + b.min.y.ToString("0.#") + "~" + b.max.y.ToString("0.#")
+                 + " | 순서 " + r.sortingLayerName + "/" + r.sortingOrder + " | z " + r.transform.position.z.ToString("0.#")
+                 + (r.GetComponent<ParallaxTile>() != null || r.GetComponentInParent<ParallaxTile>() != null ? " | 따라다님" : "");
+        }
+        Debug.Log(s);
+    }
+
+    static void StartShots(float[] times)
+    {
+        ShotTimes = times;
         shotRound++;
         shotStart = Time.realtimeSinceStartup;
         shotNext = 0;
@@ -196,6 +233,7 @@ public static class NewMapGameClear
         shotNext++;
     }
 
+    [MenuItem("Tools/새맵/테스트 이동/보스 벽 튕기기 바로 + 화면 찍기 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/보스 맞히고 화면 찍기 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/보스 체력 20% 깎기 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/보스 바로 처치 (시험)", true)]
