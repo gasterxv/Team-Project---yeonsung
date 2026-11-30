@@ -35,11 +35,7 @@ public class EnemySensor : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        Debug.Log(
-            $"[{name}] 접촉: {other.name}, " +
-            $"태그: {other.tag}, 센서: {sensorType}",
-            this
-        );
+        //Debug.Log($"[{name}] 접촉: {other.name}, " +$"태그: {other.tag}, 센서: {sensorType}",this);
 
         if (sensorType == SensorType.PlayerRange)
         {
