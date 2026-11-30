@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -12,7 +12,10 @@ using UnityEngine;
 public static class NewMapGameClear
 {
     const string Name = "게임 클리어 (출구 끝에 닿으면 결과 화면)";
-    const float CorridorStart = 201f, CorridorEnd = 236f, DoorTop = 4f;
+    // 11-30 보스방 가로 1.8배(메뉴 28): 보스방 오른쪽 안쪽 x 199 → 215.6, 오른쪽 벽 215.6~217.6, 통로 217.6~252.6
+    // (통로 바닥은 보스방이 넓어진 아래 부분까지 덮도록 x 201부터)
+    public const float RoomRight = 215.6f, WallRight = 217.6f;
+    const float CorridorStart = WallRight, CorridorEnd = 252.6f, FloorStart = 201f, DoorTop = 4f;
 
     [MenuItem("Tools/새맵/23. 보스방 출구: 걸어 나가며 게임 클리어")]
     static void Apply()
@@ -55,14 +58,14 @@ public static class NewMapGameClear
             g.transform.SetParent(room, false);
         }
         Undo.RecordObject(g.transform, "게임 클리어 위치");
-        g.transform.position = new Vector3(198.5f, 2f, 0f);
+        g.transform.position = new Vector3((RoomRight - 3f + WallRight) * 0.5f, 2f, 0f);   // 보스방 오른쪽 끝 3칸 ~ 오른쪽 벽 끝
 
         // (?? 대신 if: 에디터에서 없는 컴포넌트가 '가짜 null'로 와서 ?? 가 안 먹힘)
         BoxCollider2D box = g.GetComponent<BoxCollider2D>();
         if (box == null) box = Undo.AddComponent<BoxCollider2D>(g);
         Undo.RecordObject(box, "게임 클리어 영역");
         box.isTrigger = true;
-        box.size = new Vector2(5f, 4f);   // x 196~201, y 0~4 (화면 오른쪽 끝 199.3보다 3칸 앞에서 시작 → 걸어 나가는 모습이 보임)
+        box.size = new Vector2(WallRight - (RoomRight - 3f), 4f);   // 출구 문 3칸 앞부터 (걸어 나가는 모습이 보임), y 0~4
 
         GameClearTrigger clear = g.GetComponent<GameClearTrigger>();
         if (clear == null) clear = Undo.AddComponent<GameClearTrigger>(g);
@@ -76,17 +79,17 @@ public static class NewMapGameClear
         walk.exitDoor = exit;
         walk.fadeDelay = 1.6f;   // 통로를 약 7칸 걸어 들어간 뒤 밝아지기 시작
         walk.fadeTime = 2.4f;
-        log += "\n  출구 영역 x 196~201: 보스를 잡은 뒤 들어서면 저절로 걸어 나가며 하얗게 → 결과 화면";
+        log += "\n  출구 영역 x " + (RoomRight - 3f) + "~" + WallRight + ": 보스를 잡은 뒤 들어서면 저절로 걸어 나가며 하얗게 → 결과 화면";
 
         // 예전 '안 보이는 바닥'은 꺼 둠 (진짜 통로 바닥이 생김)
         Transform ft = g.transform.Find("출구 밖 바닥 (안 보임)");
         if (ft != null && ft.gameObject.activeSelf) { Undo.RecordObject(ft.gameObject, "안 보이는 바닥 끔"); ft.gameObject.SetActive(false); log += "\n  예전 안 보이는 바닥 끔"; }
 
         // ③ 출구 통로 땅 블록 (보스방 오른쪽 벽 블록을 본떠 만듦 → 같은 레이어·태그·그림 방식)
-        GameObject template = GroundAt(root, 200f, DoorTop + 2f);
-        if (template == null) { Debug.LogWarning("[새맵] 보스방 오른쪽 벽 블록(x 199~201)을 못 찾아 통로를 못 만들었어요."); return; }
+        GameObject template = BossRoomWall(root);
+        if (template == null) { Debug.LogWarning("[새맵] 보스방 오른쪽 벽 블록(문 위)을 못 찾아 통로를 못 만들었어요. 메뉴 28을 먼저 눌러 주세요."); return; }
         // 위아래는 맵 맨 아래(-34)·맨 위(48)까지 채움 → 맵이 오른쪽으로 넓어져도 다른 방(함정 2 B 등)에서 카메라가 빈 곳으로 새지 않음
-        Corridor(template, "[출구 통로] 바닥", CorridorStart, CorridorEnd, -34f, 0f);
+        Corridor(template, "[출구 통로] 바닥", FloorStart, CorridorEnd, -34f, 0f);
         Corridor(template, "[출구 통로] 천장", CorridorStart, CorridorEnd, DoorTop, 48f);
         Corridor(template, "[출구 통로] 끝 벽", CorridorEnd, CorridorEnd + 4f, -34f, 48f);
         log += "\n  출구 통로: 바닥(윗면 y 0)·천장(아랫면 y " + DoorTop + ") x " + CorridorStart + "~" + CorridorEnd + ", 끝 벽";
@@ -95,7 +98,7 @@ public static class NewMapGameClear
         {
             if (c.isTrigger || c.name.StartsWith("[출구 통로]")) continue;
             Bounds b = c.bounds;
-            if (b.max.x > 199.05f && b.min.x < CorridorEnd && b.max.y > 0.05f && b.min.y < DoorTop - 0.05f)
+            if (b.max.x > RoomRight + 0.05f && b.min.x < CorridorEnd && b.max.y > 0.05f && b.min.y < DoorTop - 0.05f)
                 log += "\n  !! 통로를 막는 땅 블록: " + c.name + " x " + b.min.x.ToString("0.##") + "~" + b.max.x.ToString("0.##") + " y " + b.min.y.ToString("0.##") + "~" + b.max.y.ToString("0.##");
         }
 
@@ -121,6 +124,7 @@ public static class NewMapGameClear
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("[새맵] 보스방 출구:" + log);
         // 땅이 바뀌었으니 땅 그림·오브젝트 그림 다시 (다른 메뉴들과 같은 방식)
+        Physics2D.SyncTransforms();   // 옮긴 블록의 충돌 범위를 먼저 갱신 (안 하면 땅 그림이 옮기기 전 자리로 그려짐 — 11-30)
         EditorApplication.ExecuteMenuItem("Tools/새맵/9. 땅 그림 입히기 (다시 누르면 새로 만듦)");
         EditorApplication.ExecuteMenuItem("Tools/새맵/10. 오브젝트 그림 넣기 (발판·백혈구·감염핵)");
         Debug.Log("[새맵] 보스방 출구: 땅 그림 다시 만듦. Ctrl+S로 저장해 주세요.");
@@ -161,6 +165,14 @@ public static class NewMapGameClear
 
     [MenuItem("Tools/새맵/테스트 이동/보스 바로 처치 (시험)", true)]
     static bool OnlyInPlay() { return EditorApplication.isPlaying; }
+
+    // 보스방 오른쪽 벽(출구 문 위) 블록: 메뉴 28이 이름을 붙임. 없으면 예전 자리(x 199~201)
+    public static GameObject BossRoomWall(GameObject root)
+    {
+        Transform ground = root.transform.Find("땅");
+        Transform named = ground != null ? ground.Find("[보스방] 오른쪽 벽") : null;
+        return named != null ? named.gameObject : GroundAt(root, 200f, DoorTop + 2f);
+    }
 
     static GameObject GroundAt(GameObject root, float x, float y)
     {

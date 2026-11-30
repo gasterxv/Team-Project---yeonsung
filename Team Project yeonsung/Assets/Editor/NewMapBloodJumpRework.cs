@@ -122,6 +122,7 @@ public static class NewMapBloodJumpRework
         Undo.CollapseUndoOperations(undo);
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("[새맵] 혈류 점프맵 다시:\n  " + string.Join("\n  ", log));
+        Physics2D.SyncTransforms();   // 옮긴 블록의 충돌 범위를 먼저 갱신해야 땅 그림이 새 자리로 그려짐
         EditorApplication.ExecuteMenuItem("Tools/새맵/9. 땅 그림 입히기 (다시 누르면 새로 만듦)");
         EditorApplication.ExecuteMenuItem("Tools/새맵/10. 오브젝트 그림 넣기 (발판·백혈구·감염핵)");
         EditorApplication.ExecuteMenuItem("Tools/새맵/24. 안내 팻말 세우기 (떠 있던 안내 글자 대신)");
