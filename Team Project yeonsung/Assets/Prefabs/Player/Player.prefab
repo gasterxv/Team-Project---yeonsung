@@ -93,7 +93,7 @@ MonoBehaviour:
   attackEffectColor: {r: 1, g: 0.9, b: 0.2, a: 0.6}
   scaleEffectToHitbox: 1
   specialKey: 99
-  specialCooldown: 1
+  specialCooldown: 3
   specialDamage: 3
   specialDriftTime: 0.1
   specialDriftSpeed: 2

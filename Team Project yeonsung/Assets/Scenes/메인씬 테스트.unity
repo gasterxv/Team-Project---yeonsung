@@ -62660,8 +62660,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   bossName: "\uD608\uC804 \uBC14\uC774\uB7EC\uC2A4"
-  fillColor: {r: 0.85, g: 0.12, b: 0.2, a: 1}
-  backColor: {r: 0.08, g: 0.02, b: 0.03, a: 0.85}
+  frameSprite: {fileID: 21300000, guid: 1ce90bf1095be2d47b50a44b2d4bea40, type: 3}
+  fillSprite: {fileID: 21300000, guid: 3977d72e8ef2cd4459bc3cf9e2246a48, type: 3}
+  fillArea: {x: 0.18980892, y: 0.96050954, z: 0.19036144, w: 0.5421687}
+  portraitCenter: {x: 0.13248408, y: 0.50240964}
+  barWidth: 1000
   trailSpeed: 0.6
 --- !u!1001 &785192651
 PrefabInstance:

@@ -164,6 +164,40 @@ public static class NewMapGameClear
         Debug.Log("[새맵 테스트] 보스 " + n + "마리에 큰 피해");
     }
 
+    // 시험용 (Play 중): 보스에게 최대 체력의 20% 피해 (체력바 연출 확인)
+    [MenuItem("Tools/새맵/테스트 이동/보스 체력 20% 깎기 (시험)")]
+    static void HurtBoss()
+    {
+        var max = typeof(BossController).GetField("maxHP", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        foreach (BossController b in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+            b.TakeDamage(Mathf.Max(1, (int)((max != null ? (int)max.GetValue(b) : 600) * 0.2f)));
+    }
+
+    // 시험용 (Play 중): 20% 깎고 0.05·0.3·0.8초 뒤 화면을 Temp/hpshot_번호_순서.png로 저장 (체력바 연출 사진)
+    static int shotRound;
+    static float shotStart;
+    static int shotNext;
+    static readonly float[] ShotTimes = { 0.03f, 0.15f, 0.5f, 1.2f };
+    [MenuItem("Tools/새맵/테스트 이동/보스 맞히고 화면 찍기 (시험)")]
+    static void HurtBossShots()
+    {
+        HurtBoss();
+        shotRound++;
+        shotStart = Time.realtimeSinceStartup;
+        shotNext = 0;
+        EditorApplication.update -= ShotTick;
+        EditorApplication.update += ShotTick;
+    }
+    static void ShotTick()
+    {
+        if (!EditorApplication.isPlaying || shotNext >= ShotTimes.Length) { EditorApplication.update -= ShotTick; return; }
+        if (Time.realtimeSinceStartup - shotStart < ShotTimes[shotNext]) return;
+        ScreenCapture.CaptureScreenshot("Temp/hpshot_" + shotRound + "_" + shotNext + ".png");
+        shotNext++;
+    }
+
+    [MenuItem("Tools/새맵/테스트 이동/보스 맞히고 화면 찍기 (시험)", true)]
+    [MenuItem("Tools/새맵/테스트 이동/보스 체력 20% 깎기 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/보스 바로 처치 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/플레이어 즉사 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/지금 BGM 적기 (시험)", true)]
