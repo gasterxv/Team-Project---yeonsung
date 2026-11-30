@@ -142,6 +142,19 @@ public static class NewMapBloodJumpRework
     [MenuItem("Tools/새맵/테스트 이동/혈류맵 혈소판 꼭대기에 세우기 (시험)", true)]
     static bool OnlyInPlay() { return EditorApplication.isPlaying; }
 
+    // 시험용 (Play 중): 점프 키를 누를 때마다 땅 판정·발판 움직임·실제로 떴는지 기록 (JumpProbe)
+    [MenuItem("Tools/새맵/테스트 이동/점프 기록 켜기·끄기 (시험)")]
+    static void ToggleJumpProbe()
+    {
+        JumpProbe p = Object.FindFirstObjectByType<JumpProbe>();
+        if (p != null) { Object.Destroy(p.gameObject); Debug.Log("[점프 기록] 끔"); return; }
+        new GameObject("점프 기록 (시험)").AddComponent<JumpProbe>();
+        Debug.Log("[점프 기록] 켬");
+    }
+
+    [MenuItem("Tools/새맵/테스트 이동/점프 기록 켜기·끄기 (시험)", true)]
+    static bool OnlyInPlay2() { return EditorApplication.isPlaying; }
+
     // ---------------- 찾기 ----------------
     static GameObject BlockAt(Transform group, float x, float y)
     {

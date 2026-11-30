@@ -32,10 +32,13 @@ public class MovingPlatform : MonoBehaviour
 
         // 위에 탄 플레이어도 플랫폼이 움직인 만큼 같이 옮겨줍니다.
         Vector2 delta = next - lastPos;
+        // 11-30 버그 수정: 올라갈 때는 플랫폼이 플레이어를 밀어 올리므로 위치를 또 옮기지 않음
+        // (같이 옮기면 발이 플랫폼에서 살짝 떠서 '공중'으로 판정 → 올라가는 중에 점프가 자주 안 됐음)
+        Vector2 carry = new Vector2(delta.x, Mathf.Min(0f, delta.y));
         riders.RemoveWhere(r => r == null);
         foreach (Rigidbody2D rider in riders)
         {
-            rider.position += delta;
+            rider.position += carry;
         }
         lastPos = next;
     }

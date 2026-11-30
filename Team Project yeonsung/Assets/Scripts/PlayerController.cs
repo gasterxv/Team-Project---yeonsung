@@ -352,6 +352,7 @@ public class PlayerController : MonoBehaviour
             {
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
                 isGrounded = false;
+                lastJumpTime = Time.time;
                 landingSoundPending = true;
                 PlaySoundEffect(jumpSound);
             }
@@ -1215,7 +1216,8 @@ public class PlayerController : MonoBehaviour
     void OnCollisionStay2D(Collision2D collision)
     {
         if (isGrounded || isDiving || !collision.gameObject.CompareTag("Ground")) return;
-        if (rb.linearVelocity.y > 0.1f) return;   // 막 점프한 순간은 제외
+        // 막 점프한 순간은 제외 (11-30 버그 수정: 예전엔 '위로 움직이는 중'이면 제외해서, 올라가는 발판 위에서는 땅 판정이 안 돌아와 점프가 안 됐음)
+        if (Time.time - lastJumpTime < 0.15f) return;
         foreach (ContactPoint2D contact in collision.contacts)
         {
             if (contact.normal.y > 0.5f)
@@ -1227,6 +1229,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private float lastJumpTime = -10f;   // 마지막으로 점프한 시각 (OnCollisionStay에서 막 점프한 순간을 가리려고)
     private readonly ContactPoint2D[] groundContacts = new ContactPoint2D[16];
 
     bool IsStillTouchingGround(Collider2D leaving)
