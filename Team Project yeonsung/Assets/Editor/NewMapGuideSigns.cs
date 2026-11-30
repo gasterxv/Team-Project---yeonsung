@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,7 +27,7 @@ public static class NewMapGuideSigns
             "F|나노 캡슐로 체력 1칸 회복", "|쓰는 1초 동안 맞으면 취소돼요", "|캡슐은 체크포인트에서 다시 채워져요" } },
         new Def { title = "이단 점프", x = 114.3f, y = 3f, rows = new[] {   // 항체(x 113) 오른쪽
             "↑ ↑|공중에서 한 번 더 점프", "|이 방의 항체를 먹으면 쓸 수 있어요" } },
-        new Def { title = "튕김 항체", x = 118.9f, y = 19f, rows = new[] {   // 높은 기둥 꼭대기 (오른쪽 공중에 튕김 항체 x 124.5)
+        new Def { title = "튕김 항체", x = 136.5f, y = 15f, rows = new[] {   // 11-30 혈류맵 높은 발판 (들어갈 때 처음 튕김 항체를 쓰기 직전)
             "↑ C|점프해서 항체 위로 내려찍기", "|높이 튕겨 올라요 — 너무 높은 벽은 이렇게 넘어요", "|튕기면 이단 점프도 다시 쓸 수 있어요" } },
         new Def { title = "큰 튕김 항체", x = 158f, y = 6f, rows = new[] {
             "↑ C|위에서 내려찍으면 아주 높이 튕겨요" } },
