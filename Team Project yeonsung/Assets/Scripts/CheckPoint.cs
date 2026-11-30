@@ -16,12 +16,29 @@ public class CheckPoint : MonoBehaviour
             return;
         }
 
-        if (other.GetComponentInParent<PlayerController>() == null)
+        PlayerController player = other.GetComponentInParent<PlayerController>();
+        if (player == null)
         {
             return;
         }
 
         Activate();
+
+        // 모든 체크포인트에서 보유 최대치까지 나노캡슐을 충전합니다.
+        NanoCapsuleUse inventory = player.GetComponent<NanoCapsuleUse>();
+        if (inventory == null)
+        {
+            inventory = player.GetComponentInChildren<NanoCapsuleUse>(true);
+        }
+
+        if (inventory != null)
+        {
+            inventory.RefillAtCheckpoint();
+        }
+        else
+        {
+            Debug.LogWarning("Player needs NanoCapsuleUse to refill at a checkpoint.", player);
+        }
     }
 
     public void Activate()

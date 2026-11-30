@@ -9,8 +9,8 @@ using UnityEditor.SceneManagement;
 // 타이틀 화면 버튼 기능: Game Start / Setting / Quit
 public class TitleMenu : MonoBehaviour
 {
-    public string gameSceneName = "Tutorial_Circulation";
-    public string gameScenePath = "Assets/Scenes/Tutorial_Circulation.unity";   // 에디터에서 Build Settings에 없을 때 사용
+    public string gameSceneName = "메인씬 테스트";
+    public string gameScenePath = "Assets/Scenes/메인씬 테스트.unity";   // 에디터에서 Build Settings에 없을 때 사용
     public GameObject settingPanel;
     private AudioClip startSettingSound;
     private AudioClip quitSound;
