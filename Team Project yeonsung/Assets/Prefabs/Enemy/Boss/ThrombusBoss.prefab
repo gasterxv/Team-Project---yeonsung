@@ -97,13 +97,13 @@ MonoBehaviour:
   slamAttackSound: {fileID: 0}
   pattern1Sensor: {fileID: 1373674756230469260}
   bodySensor: {fileID: 3662823581135636019}
-  maxHP: 600
-  currentHP: 600
+  maxHP: 1500
+  currentHP: 1500
   hitsRequiredToStart: 3
   contactDamage: 10
-  pattern1Interval: 8
-  pattern2Interval: 15
-  pattern3Interval: 25
+  pattern1Interval: 4
+  pattern2Interval: 4
+  pattern3Interval: 4
   pattern1Cooldown: 0
   pattern2Cooldown: 0
   pattern3Cooldown: 0
@@ -119,7 +119,7 @@ MonoBehaviour:
   pattern2ReadyDuration: 0.5
   pattern2StopDuration: 0.4
   pattern2StopTag: BossRoomTacle
-  pattern3Impulse: 3000
+  pattern3Impulse: 4000
   pattern3LaunchAngle: 45
   pattern3BounceLimit: 6
   pattern3MinAxis: 0.35

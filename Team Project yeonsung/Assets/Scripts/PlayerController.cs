@@ -1183,8 +1183,12 @@ public class PlayerController : MonoBehaviour
                 PlaySoundEffect(landingSound);
             }
 
-            isGrounded = true;
-            airDashUsed = false;
+            // 11-30 버그 수정: 예전엔 벽·천장 옆면에 닿아도 땅으로 봐서, 공중에서 벽에 붙어 있으면 C(공중 전용)가 안 됐음 → 윗면을 밟았을 때만
+            if (touchedTopSurface)
+            {
+                isGrounded = true;
+                airDashUsed = false;
+            }
         }
 
         // 특수공격 낙하 중에 무언가의 윗면에 닿으면 착지로 처리합니다.

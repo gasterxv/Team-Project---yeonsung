@@ -209,7 +209,7 @@ MonoBehaviour:
   damageRecoveryFallback: 0.5
   recognitionSensor: {fileID: 1473976500014293510}
   attackRangeSensor: {fileID: 3565083628368622379}
-  MonsterCurrentHP: 100
+  MonsterCurrentHP: 63
   MonsterWalkSpeed: 0.5
   chaseSpeed: 1
   returnSpeed: 2

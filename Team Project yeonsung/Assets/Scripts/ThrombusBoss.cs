@@ -37,6 +37,9 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] private float pattern1Interval = 10f;
     [SerializeField, Min(0f)] private float pattern2Interval = 20f;
     [SerializeField, Min(0f)] private float pattern3Interval = 40f;
+    // [11-30 사용자] 아무 패턴이나 4초마다: 패턴이 끝나고 이만큼 지나야 다음 패턴 (그때 쓸 수 있는 패턴 중 무작위)
+    [SerializeField, Min(0f)] private float patternGap = 4f;
+    private float patternGapRemaining;
     [SerializeField] private float pattern1Cooldown;
     [SerializeField] private float pattern2Cooldown;
     [SerializeField] private float pattern3Cooldown;
@@ -224,6 +227,7 @@ public class BossController : MonoBehaviour
         pattern1Cooldown = Mathf.Max(0f, pattern1Cooldown - Time.deltaTime);
         pattern2Cooldown = Mathf.Max(0f, pattern2Cooldown - Time.deltaTime);
         pattern3Cooldown = Mathf.Max(0f, pattern3Cooldown - Time.deltaTime);
+        patternGapRemaining = Mathf.Max(0f, patternGapRemaining - Time.deltaTime);
     }
 
     private void FixedUpdate()
@@ -252,8 +256,9 @@ public class BossController : MonoBehaviour
     // (구르기·튕기기는 움직이는 방향을 봐야 자연스러워서 제외)
     private void LookAtPlayerWhileWalking()
     {
-        if ((currentState != BossState.Walk && currentState != BossState.Pattern1) ||
-            playerBodyCollider == null || spriteRenderer == null) return;
+        // [11-30 사용자] 보스가 늘 나를 보고 싸우게: 굴러가기·튕겨 날아가는 중(움직이는 방향을 봐야 함)과 죽음만 빼고 모든 상태에서
+        if (currentState == BossState.Death || playerBodyCollider == null || spriteRenderer == null) return;
+        if ((currentState == BossState.Pattern2 || currentState == BossState.Pattern3) && phase == PatternPhase.Active) return;
         float difference = playerBodyCollider.bounds.center.x - bossBodyCollider.bounds.center.x;
         if (Mathf.Abs(difference) < 0.05f) return;
         int look = difference > 0f ? 1 : -1;
@@ -400,12 +405,13 @@ public class BossController : MonoBehaviour
     private void SelectNextAction()
     {
         if (currentState != BossState.Walk || playerBodyCollider == null) return;
-        if (currentHP <= maxHP * 0.5f && pattern3Cooldown <= 0f)
-            ChangeState(BossState.Pattern3);
-        else if (bodySensor.IsTouchingDashFloor && pattern2Cooldown <= 0f)
-            ChangeState(BossState.Pattern2);
-        else if (pattern1Sensor.HasPlayer && !bodySensor.IsTouchingDashFloor && pattern1Cooldown <= 0f)
-            ChangeState(BossState.Pattern1);
+        if (patternGapRemaining > 0f) return;
+        // [11-30] 쓸 수 있는 패턴 중 무작위 (예전: 3 → 2 → 1 순서로 먼저 되는 것)
+        System.Collections.Generic.List<BossState> can = new System.Collections.Generic.List<BossState>();
+        if (currentHP <= maxHP * 0.5f && pattern3Cooldown <= 0f) can.Add(BossState.Pattern3);
+        if (bodySensor.IsTouchingDashFloor && pattern2Cooldown <= 0f) can.Add(BossState.Pattern2);
+        if (pattern1Sensor.HasPlayer && !bodySensor.IsTouchingDashFloor && pattern1Cooldown <= 0f) can.Add(BossState.Pattern1);
+        if (can.Count > 0) ChangeState(can[Random.Range(0, can.Count)]);
     }
 
     private void UpdatePattern1()
@@ -793,6 +799,7 @@ public class BossController : MonoBehaviour
         if (currentState != expected) return;
         if (currentHP <= 0) { ChangeState(BossState.Death); return; }
         SetPatternCooldown(expected);
+        patternGapRemaining = patternGap;
         currentState = BossState.Walk;
         EnterState();
     }

@@ -12,9 +12,10 @@ using UnityEngine;
 public static class NewMapGameClear
 {
     const string Name = "게임 클리어 (출구 끝에 닿으면 결과 화면)";
-    // 11-30 보스방 가로 1.8배(메뉴 28): 보스방 오른쪽 안쪽 x 199 → 215.6, 오른쪽 벽 215.6~217.6, 통로 217.6~252.6
+    // 11-30 보스방 가로 1.8배(메뉴 28): 보스방 오른쪽 안쪽 x 199 → 214.9, 오른쪽 벽(출구 문 위) 214.9~215.9, 통로 215.9~252.6
+    // 오른쪽 벽 폭 = 출구 감염벽 그림 폭(약 1.04) → 감염벽과 그 위 벽이 일자 (사용자 11-30). 출구 문은 이 벽 가운데(215.2~215.6)
     // (통로 바닥은 보스방이 넓어진 아래 부분까지 덮도록 x 201부터)
-    public const float RoomRight = 215.6f, WallRight = 217.6f;
+    public const float RoomRight = 214.9f, WallRight = 215.9f;
     const float CorridorStart = WallRight, CorridorEnd = 252.6f, FloorStart = 201f, DoorTop = 4f;
 
     [MenuItem("Tools/새맵/23. 보스방 출구: 걸어 나가며 게임 클리어")]
@@ -164,7 +165,28 @@ public static class NewMapGameClear
     }
 
     [MenuItem("Tools/새맵/테스트 이동/보스 바로 처치 (시험)", true)]
+    [MenuItem("Tools/새맵/테스트 이동/플레이어 즉사 (시험)", true)]
+    [MenuItem("Tools/새맵/테스트 이동/지금 BGM 적기 (시험)", true)]
     static bool OnlyInPlay() { return EditorApplication.isPlaying; }
+
+    // 시험용: 플레이어를 바로 죽임 (보스전에서 죽었을 때 BGM·초기화 확인)
+    [MenuItem("Tools/새맵/테스트 이동/플레이어 즉사 (시험)")]
+    static void KillPlayer()
+    {
+        PlayerController p = Object.FindFirstObjectByType<PlayerController>();
+        if (p != null) { p.KillInstantly(); Debug.Log("[새맵 테스트] 플레이어 즉사"); }
+    }
+
+    // 시험용: 지금 나오는 BGM 이름
+    [MenuItem("Tools/새맵/테스트 이동/지금 BGM 적기 (시험)")]
+    static void LogBgm()
+    {
+        string s = "[새맵 테스트] 지금 BGM:";
+        if (SoundManager.Instance != null)
+            foreach (AudioSource a in SoundManager.Instance.GetComponents<AudioSource>())
+                if (a.loop && a.clip != null) s += " " + a.clip.name + (a.isPlaying ? "(재생 중)" : "(멈춤)");
+        Debug.Log(s);
+    }
 
     // 보스방 오른쪽 벽(출구 문 위) 블록: 메뉴 28이 이름을 붙임. 없으면 예전 자리(x 199~201)
     public static GameObject BossRoomWall(GameObject root)

@@ -1,12 +1,12 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // 11-30 사용자: 보스방 가로 약 1.8배, 세로 0.8배 + 보스를 보스방 안으로 (팀원 커밋 efc2312에서 보스가 x 226.66, 출구 통로 끝으로 옮겨져 있었음)
 // 메뉴: Tools > 새맵 > 28. 보스방 넓히기 (가로 1.8배·세로 0.8배) — 여러 번 눌러도 같은 결과
-//   보스방 안쪽 x 178.3~199 → 178.3~215.6, 천장 13.5 → 10.8
-//   오른쪽 벽(출구 문 위) 199~201 → 215.6~217.6, 출구 문 198.6~199 → 215.2~215.6
-//   보스방 장치(들어오면 문 닫힘)·돌진 바닥 2개는 같은 비율로 넓힘, 보스는 방 가운데 바닥에
+//   보스방 안쪽 x 178.3~199 → 178.3~214.9, 천장 13.5 → 10.8
+//   오른쪽 벽(출구 문 위) 199~201 → 214.9~215.9 (출구 감염벽 그림 폭과 같게), 출구 문은 그 가운데
+//   보스방 장치(들어오면 문 닫힘)·돌진 바닥 2개는 같은 비율로 넓힘, 보스는 x 190 바닥 (들어오면 보이게)
 //   그다음 메뉴 23(출구 통로·게임 클리어·카메라, 땅 그림 다시)을 이어서 누름
 public static class NewMapBossRoomResize
 {
@@ -53,8 +53,9 @@ public static class NewMapBossRoomResize
             if (dc != null)
             {
                 Undo.RecordObject(rc.exitDoor.transform, "출구 문");
-                rc.exitDoor.transform.position += new Vector3(R - dc.bounds.max.x, 0f, 0f);
-                log += "\n  출구 문 → x " + (R - dc.bounds.size.x).ToString("0.#") + "~" + R;
+                // 오른쪽 벽(감염벽 그림 폭) 가운데에 둠
+                rc.exitDoor.transform.position += new Vector3((R + W) * 0.5f - dc.bounds.center.x, 0f, 0f);
+                log += "\n  출구 문 → 오른쪽 벽 가운데 x " + ((R + W) * 0.5f).ToString("0.##");
             }
         }
 
@@ -82,14 +83,14 @@ public static class NewMapBossRoomResize
         if (rc != null && rc.bossRoot != null)
         {
             Transform boss = rc.bossRoot.transform;
-            float cx = (Left + R) * 0.5f + 2f;   // 들어오는 문에서 조금 더 먼 쪽
+            float cx = 190f;   // 11-30 사용자: 들어왔을 때 화면에 보이게 (방 왼쪽 1/3쯤)
             Undo.RecordObject(boss, "보스 자리");
             boss.position = new Vector3(cx, 3f, boss.position.z);
             Physics2D.SyncTransforms();
             Collider2D bc = null;
             foreach (Collider2D c in boss.GetComponents<Collider2D>()) if (!c.isTrigger) { bc = c; break; }
             if (bc != null) boss.position += new Vector3(0f, 0.02f - bc.bounds.min.y, 0f);
-            log += "\n  보스 → x " + cx.ToString("0.#") + " (방 가운데, 바닥 위)";
+            log += "\n  보스 → x " + cx.ToString("0.#") + " (들어오면 화면에 보이는 자리, 바닥 위)";
         }
 
         Undo.CollapseUndoOperations(undo);

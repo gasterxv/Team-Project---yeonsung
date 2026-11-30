@@ -157,6 +157,7 @@ public class BossRoomController : MonoBehaviour
         if (boss != null && boss.CurrentState == BossController.BossState.Death)
             OnBossDefeated();
         if (bossDefeated) return;
+        if (playerEntered) PlayBGM(inGameBGM);   // 11-30 버그 수정: 보스전에서 죽으면 부활 뒤에도 보스 BGM이 계속 나왔음
         playerEntered = false;
         if (entranceDoor != null) entranceDoor.SetClosed(false);
         if (exitDoor != null) exitDoor.SetClosed(true);
