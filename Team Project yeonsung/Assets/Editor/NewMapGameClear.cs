@@ -197,6 +197,41 @@ public static class NewMapGameClear
         StartShots(BounceTimes);
     }
 
+    // 시험용 (Play 중): 보스 체력·위치를 콘솔에 적기
+    [MenuItem("Tools/새맵/테스트 이동/보스 체력 적기 (시험)")]
+    static void LogBossHp()
+    {
+        foreach (BossController b in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+            Debug.Log("[새맵 테스트] 보스 체력 " + b.CurrentHP + " 상태 " + b.CurrentState + " 위치 " + b.transform.position.ToString("0.#"));
+    }
+
+    // 시험용 (Play 중): C 낙하공격 판정 하나를 보스 몸 한가운데에 놓고 0.3초 뒤 체력이 얼마 줄었는지 적기 (두 번 맞는지 확인)
+    static BossController probeBoss; static int probeHpBefore; static float probeEnd; static GameObject probeHit;
+    [MenuItem("Tools/새맵/테스트 이동/보스에 C 판정 한 번 (시험)")]
+    static void ProbeCHit()
+    {
+        probeBoss = Object.FindFirstObjectByType<BossController>();
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/PlayerFallingAttack.prefab");
+        if (probeBoss == null || prefab == null) { Debug.LogWarning("[새맵 테스트] 보스나 C 판정 프리팹이 없음"); return; }
+        Collider2D body = null;
+        foreach (Collider2D c in probeBoss.GetComponentsInChildren<Collider2D>()) if (!c.isTrigger) { body = c; break; }
+        Vector3 at = body != null ? body.bounds.center : probeBoss.transform.position;
+        probeHpBefore = probeBoss.CurrentHP;
+        probeHit = Object.Instantiate(prefab, at, Quaternion.identity);
+        probeHit.transform.localScale = Vector3.one * 3f;   // 보스 몸 충돌 칸 여러 개에 동시에 닿게 크게
+        probeEnd = Time.realtimeSinceStartup + 0.3f;
+        EditorApplication.update -= ProbeTick;
+        EditorApplication.update += ProbeTick;
+    }
+    static void ProbeTick()
+    {
+        if (!EditorApplication.isPlaying) { EditorApplication.update -= ProbeTick; return; }
+        if (Time.realtimeSinceStartup < probeEnd) return;
+        EditorApplication.update -= ProbeTick;
+        if (probeHit != null) Object.Destroy(probeHit);
+        if (probeBoss != null) Debug.Log("[새맵 테스트] C 판정 한 번: 보스 체력 " + probeHpBefore + " → " + probeBoss.CurrentHP + " (줄어든 양 " + (probeHpBefore - probeBoss.CurrentHP) + ")");
+    }
+
     // 시험용: 보스방 근처(x 170~225)에 걸친 큰 그림(가로나 세로 6 이상)을 콘솔에 적기 — 배경이 뭔지 확인
     [MenuItem("Tools/새맵/테스트 이동/보스방 큰 그림 적기 (시험)")]
     static void DumpBossRoomArt()

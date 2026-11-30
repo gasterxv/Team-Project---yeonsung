@@ -15,6 +15,11 @@ public class BossHurtbox : MonoBehaviour
 
         if (other.TryGetComponent<PlayerHitbox>(out var hitbox))
         {
+            // [11-30 bug fix] the boss body sensor (BossSensor) also takes this same attack, so one C/X used to hit twice.
+            // Share one record: each attack hitbox damages the boss only once.
+            if (BossSensor.AlreadyHit(owner, hitbox))
+                return;
+
             int damageValue = hitbox.GiveDamage();
 
             owner.NotifyPlayerAttack(damageValue);

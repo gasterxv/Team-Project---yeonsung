@@ -227,7 +227,8 @@ public class BossSensor : MonoBehaviour
     }
 
     private static readonly Dictionary<BossController, HashSet<int>> hitBy = new Dictionary<BossController, HashSet<int>>();
-    private static bool AlreadyHit(BossController boss, PlayerHitbox hitbox)
+    // BossHurtbox(보스 피격 판정)도 같이 씀
+    public static bool AlreadyHit(BossController boss, PlayerHitbox hitbox)
     {
         if (!hitBy.TryGetValue(boss, out HashSet<int> ids))
         {
