@@ -33,6 +33,9 @@ public class BossController : MonoBehaviour
     [SerializeField] private int currentHP = 200;
     [SerializeField, Min(1)] private int hitsRequiredToStart = 3;
     [SerializeField, Min(0)] private int contactDamage = 10;
+    [SerializeField, Min(0f)] private float contactInset = 0.4f;      // [11-30] 이만큼 파고들어야 몸 닿음 피해 (가장자리 스침은 안 맞음)
+    [SerializeField, Min(0f)] private float contactGraceTime = 0.5f;  // [11-30] 플레이어 무적이 끝난 뒤 몸 닿음 피해 없는 시간
+    private float lastPlayerInvincibleTime = float.NegativeInfinity;
     [Header("패턴 종료 후 쿨타임")]
     [SerializeField, Min(0f)] private float pattern1Interval = 10f;
     [SerializeField, Min(0f)] private float pattern2Interval = 20f;
@@ -898,8 +901,13 @@ public class BossController : MonoBehaviour
             return;
         }
         ColliderDistance2D distance = bossBodyCollider.Distance(playerBodyCollider);
-        bool touching = distance.isValid && distance.distance <= 0f;
-        if (touching && !wasTouchingPlayer && damageTarget != null && !damageTarget.IsDead)
+        // [11-30 사용자] 몸 닿음 피해 범위가 그림보다 넓어서 C로 내려찍은 뒤 맞던 것:
+        //   ① 가장자리를 스치는 건 안 맞고 contactInset만큼 파고들어야 맞음
+        //   ② 무적(C 공격 중·맞은 직후)이 끝난 뒤 contactGraceTime 동안은 몸 닿음 피해 없음 (빠져나갈 시간)
+        bool touching = distance.isValid && distance.distance <= -contactInset;
+        if (damageTarget != null && damageTarget.IsInvincible) lastPlayerInvincibleTime = Time.time;
+        bool grace = Time.time - lastPlayerInvincibleTime < contactGraceTime;
+        if (touching && !wasTouchingPlayer && !grace && damageTarget != null && !damageTarget.IsDead)
         {
             int damage = currentState == BossState.Pattern1 ? 30 : contactDamage;
             if (damage > 0) damageTarget.TakeDamageFrom(damage, bossBodyCollider.bounds.center);
