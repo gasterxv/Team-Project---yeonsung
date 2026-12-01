@@ -35,11 +35,12 @@ public static class NewMapTitleSettings
 
         RectTransform r = (RectTransform)setting.transform;
         Undo.RecordObject(r, "SETTING 버튼");
-        r.anchoredPosition = new Vector2(125f, -672f);   // GAME START(아래 끝 -575)와 QUIT(위 끝 약 -898) 사이 가운데
-        r.sizeDelta = new Vector2(436f, 128f);           // QUIT과 같은 배율 (그림 290×80 × 1.5)
+        // [12-01] 사용자 시안 위치로 (가운데 높이 648·779·908) + 빛 번짐이 잘리지 않게 여백을 넣은 사본 그림
+        r.anchoredPosition = new Vector2(160f, -715.5f);     // 12-01 사용자가 직접 맞춘 위치
+        r.sizeDelta = new Vector2(415.2f, 163.2f);       // 여백 사본 346×136 × 1.2 (비율 그대로). Quit_여백.png도 같은 틀로 다시 만들어 Quit 버튼도 같은 크기·같은 x
 
         Image img = setting.GetComponent<Image>();
-        Sprite settingSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/image/UI/Setting.png");   // 팀원 그림: 설정 안 바꾸고 그대로
+        Sprite settingSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Map/NewMapArt/UI/타이틀버튼/Setting_여백.png");   // 원본 Resources/image/UI/Setting.png는 그대로
         if (img != null && settingSprite != null) { Undo.RecordObject(img, "SETTING 버튼"); img.sprite = settingSprite; img.preserveAspect = true; }
         Text label = setting.GetComponentInChildren<Text>(true);
         if (label != null) { Undo.RecordObject(label, "SETTING 버튼"); label.text = "Setting"; }
