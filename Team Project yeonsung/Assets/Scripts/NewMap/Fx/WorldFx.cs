@@ -39,7 +39,7 @@ public class WorldFx : MonoBehaviour
         {
             playerScan = 0.1f;
             foreach (PlayerController p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
-                if (p.GetComponent<PlayerFx>() == null) p.gameObject.AddComponent<PlayerFx>();
+                { if (p.GetComponent<PlayerFx>() == null) p.gameObject.AddComponent<PlayerFx>(); if (p.GetComponent<PlayerFallBoost>() == null) p.gameObject.AddComponent<PlayerFallBoost>(); }   // 12-03 떨어질 때 더 빠르게
         }
         UpdatePlatforms();
         UpdateDoors();
@@ -149,7 +149,7 @@ public class WorldFx : MonoBehaviour
     void Scan()
     {
         foreach (PlayerController p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
-            if (p.GetComponent<PlayerFx>() == null) p.gameObject.AddComponent<PlayerFx>();
+            { if (p.GetComponent<PlayerFx>() == null) p.gameObject.AddComponent<PlayerFx>(); if (p.GetComponent<PlayerFallBoost>() == null) p.gameObject.AddComponent<PlayerFallBoost>(); }   // 12-03 떨어질 때 더 빠르게
         foreach (BossController b in FindObjectsByType<BossController>(FindObjectsSortMode.None))
             if (b.GetComponent<BossFx>() == null) b.gameObject.AddComponent<BossFx>();
         foreach (BossRoomController r in FindObjectsByType<BossRoomController>(FindObjectsSortMode.None))
