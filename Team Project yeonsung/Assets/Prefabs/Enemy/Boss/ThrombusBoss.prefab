@@ -97,8 +97,8 @@ MonoBehaviour:
   slamAttackSound: {fileID: 0}
   pattern1Sensor: {fileID: 1373674756230469260}
   bodySensor: {fileID: 3662823581135636019}
-  maxHP: 2250
-  currentHP: 2250
+  maxHP: 2025
+  currentHP: 2025
   hitsRequiredToStart: 3
   contactDamage: 10
   pattern1Interval: 4
@@ -128,7 +128,7 @@ MonoBehaviour:
   phase: 0
   pattern2SpinUpDuration: 0.9
   pattern1RiseSpeed: 30
-  pattern1DropSpeed: 34
+  pattern1DropSpeed: 44
   pattern1HangTime: 0.8
   pattern1LockTime: 0.25
 --- !u!70 &2819850906379478095

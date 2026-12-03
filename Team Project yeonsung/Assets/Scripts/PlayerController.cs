@@ -508,6 +508,17 @@ public class PlayerController : MonoBehaviour
         pendingKnockbackVelocity = new Vector2(
             direction * knockbackHorizontalSpeed, knockbackUpSpeed);
     }
+
+    // [12-01 팀원 요청] 보스 내려찍기처럼 한 번에 체력 여러 칸을 깎는 공격.
+    // 남는 칸을 먼저 빼고(최소 1칸 남김) 마지막 한 칸은 TakeDamageFrom으로 → 넉백·피격 무적·사망 처리는 원래대로
+    public void TakeHeartsFrom(int hearts, Vector2 attackerPosition)
+    {
+        if (hearts <= 0 || isDead || IsInvincible || isKnockedBack || Time.timeScale == 0f)
+            return;
+        if (hearts > 1) currentHealth = Mathf.Max(1, currentHealth - (hearts - 1));
+        TakeDamageFrom(1, attackerPosition);
+    }
+
     public void TakeDamage(int damage = 1)
     {
         if (isDead)

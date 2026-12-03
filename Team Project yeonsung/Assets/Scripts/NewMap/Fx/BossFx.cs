@@ -82,6 +82,9 @@ public class BossFx : MonoBehaviour
             }
         }
 
+        // ---------- 걸음(점프) 그림: 뛰는 단계에 맞춰 (12-01 팀원 요청) ----------
+        WalkFrames(st, v);
+
         // ---------- 걸음(점프) 착지: 쿵 ----------
         if (st == BossController.BossState.Walk && lastVel.y < -2f && v.y > -0.3f)
         {
@@ -202,6 +205,54 @@ public class BossFx : MonoBehaviour
         lastState = st;
         lastPhase = phase;
         lastVel = v;
+    }
+
+    // 걸음 그림(boss_walk0~5)은 0.5초짜리라 1.4초쯤 걸리는 점프 동안 금방 끝나 공중에서 착지 그림(walk5)이 보였음.
+    // 작가님 의도대로 단계별 그림을 직접 고름 (애니메이터가 그린 다음 덮어씀):
+    //   뛰기 직전 walk0 → walk1(웅크림) / 뜬 직후 walk2 / 공중 walk3 / 떨어지며 땅 가까이 walk4 / 착지 직후 walk5
+    static readonly FieldInfo JumpingField = typeof(BossController).GetField("isWalkJumping", F);
+    static readonly FieldInfo WaitField = typeof(BossController).GetField("jumpWaitRemaining", F);
+    static Sprite[] walk;
+    bool wasJumping;
+    float jumpT, landT = 99f;
+
+    void WalkFrames(BossController.BossState st, Vector2 v)
+    {
+        if (sr == null || JumpingField == null) return;
+        if (walk == null)
+        {
+            walk = new Sprite[6];
+            for (int i = 0; i < 6; i++) walk[i] = Resources.Load<Sprite>("image/몬스터/보스/boss_walk" + i);
+        }
+        bool jumping = (bool)JumpingField.GetValue(b);
+        if (jumping && !wasJumping) jumpT = 0f;
+        if (!jumping && wasJumping) landT = 0f;
+        wasJumping = jumping;
+        jumpT += Time.deltaTime; landT += Time.deltaTime;
+        if (st != BossController.BossState.Walk) return;
+
+        int frame = -1;
+        if (jumping)
+        {
+            if (jumpT < 0.1f) frame = 2;
+            else if (v.y < -2.5f && NearGround()) frame = 4;
+            else frame = 3;
+        }
+        else if (landT < 0.14f) frame = 5;
+        else if (WaitField != null)
+        {
+            float wait = (float)WaitField.GetValue(b);
+            if (wait < 0.12f) frame = 1;
+            else if (wait < 0.25f) frame = 0;
+        }
+        if (frame >= 0 && walk[frame] != null) sr.sprite = walk[frame];
+    }
+
+    bool NearGround()
+    {
+        Bounds x = Box;
+        RaycastHit2D hit = Physics2D.Raycast(new Vector2(x.center.x, x.min.y + 0.05f), Vector2.down, 1.2f, LayerMask.GetMask("Ground"));
+        return hit.collider != null && !hit.collider.isTrigger;
     }
 
     IEnumerator Tint()

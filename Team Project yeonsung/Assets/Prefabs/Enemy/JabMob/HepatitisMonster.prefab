@@ -182,7 +182,7 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.23099636, y: 0.060120855}
+  m_Offset: {x: -0.23099636, y: 0.41012086}
   m_Size: {x: 2.0980265, y: 1.3512783}
   m_Direction: 1
 --- !u!114 &3253520488661432831
@@ -209,7 +209,7 @@ MonoBehaviour:
   damageRecoveryFallback: 0.5
   recognitionSensor: {fileID: 1473976500014293510}
   attackRangeSensor: {fileID: 3565083628368622379}
-  MonsterCurrentHP: 63
+  MonsterCurrentHP: 83
   MonsterWalkSpeed: 0.5
   chaseSpeed: 1
   returnSpeed: 2
