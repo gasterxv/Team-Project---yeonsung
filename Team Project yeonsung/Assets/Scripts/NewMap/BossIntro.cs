@@ -6,24 +6,81 @@ using UnityEngine;
 //   플레이어는 잠깐 멈춤 → 보스가 웅크렸다가 포효(몸이 커졌다 줄며 떨림, 붉은 충격 고리, 화면 흔들림) → 바로 보스전 시작
 // 예전엔 보스를 3번 때려야 시작했는데, 이제 포효가 끝나면 바로 시작. (팀원 BossRoomController·보스 파일은 안 고치고 상태만 읽음)
 // WorldFx가 보스방 장치에 자동으로 붙임.
+// 12-04: 보스방에 들어오자마자가 아니라, 보스방 안에서 **보스 몸 전체가 화면에 들어오면** 시작.
+//   그때 문 닫힘·보스 BGM·포효가 같이 시작됨. 방법: 보스방 장치의 트리거(BossRoomController가 들어오면 바로 문을 닫는 것)를
+//   꺼 두고, 이 스크립트가 '플레이어가 방 안 + 보스가 화면 안'을 직접 보고 있다가 그 순간 BossRoomController의 입장 처리를 대신 불러 줌.
+//   (팀원도 고친 BossRoomController 파일은 그대로 둠)
 public class BossIntro : MonoBehaviour
 {
     const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
     static readonly FieldInfo EnteredField = typeof(BossRoomController).GetField("playerEntered", F);
     static readonly FieldInfo BossField = typeof(BossRoomController).GetField("boss", F);
+    static readonly FieldInfo DefeatedField = typeof(BossRoomController).GetField("bossDefeated", F);
+    static readonly MethodInfo EnterMethod = typeof(BossRoomController).GetMethod("OnTriggerEnter2D", F);
     static readonly FieldInfo SpriteField = typeof(BossController).GetField("spriteRenderer", F);
     static readonly FieldInfo BodyField = typeof(BossController).GetField("bossBodyCollider", F);
     static readonly MethodInfo ChangeStateMethod = typeof(BossController).GetMethod("ChangeState", F);
 
     BossRoomController room;
+    Collider2D roomTrigger;
+    Bounds roomBounds;
+    bool triggerTakenOver;
     bool wasEntered;
     Coroutine running;
 
     void Awake() { room = GetComponent<BossRoomController>(); }
 
+    // 보스방 트리거를 꺼 두고, 방 범위만 기억해 둠 (꺼진 콜라이더는 범위를 못 읽어서 끄기 전에 저장)
+    void TakeOverTrigger()
+    {
+        if (triggerTakenOver) return;
+        triggerTakenOver = true;
+        if (EnterMethod == null) return;   // 입장 처리를 못 찾으면 예전처럼 들어오자마자 시작
+        roomTrigger = GetComponent<Collider2D>();
+        if (roomTrigger == null) return;
+        Physics2D.SyncTransforms();
+        roomBounds = roomTrigger.bounds;
+        roomTrigger.enabled = false;
+    }
+
+    // 보스 몸 전체가 지금 카메라 화면 안에 있는지
+    static bool BossFullyOnScreen(BossController boss)
+    {
+        Camera cam = Camera.main;
+        if (cam == null || boss == null) return false;
+        Bounds b;
+        Collider2D body = BodyField != null ? BodyField.GetValue(boss) as Collider2D : null;
+        SpriteRenderer art = SpriteField != null ? SpriteField.GetValue(boss) as SpriteRenderer : null;
+        if (body != null && body.enabled) b = body.bounds;
+        else if (art != null) b = art.bounds;
+        else return false;
+        float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
+        Vector3 c = cam.transform.position;
+        return b.min.x >= c.x - halfW && b.max.x <= c.x + halfW
+            && b.min.y >= c.y - halfH && b.max.y <= c.y + halfH;
+    }
+
+    // 플레이어가 방 안에 있고 보스가 다 보이면 → BossRoomController의 입장 처리(문 닫힘·보스 BGM)를 부름
+    void CheckStartByView(bool entered)
+    {
+        if (entered || roomTrigger == null || roomTrigger.enabled) return;
+        if (DefeatedField != null && (bool)DefeatedField.GetValue(room)) return;
+        BossController boss = BossField != null ? BossField.GetValue(room) as BossController : null;
+        PlayerController player = FindFirstObjectByType<PlayerController>();
+        if (boss == null || player == null || player.IsDead) return;
+        Collider2D pc = player.GetComponent<Collider2D>();
+        if (pc == null) pc = player.GetComponentInChildren<Collider2D>();
+        Bounds pb = pc != null ? pc.bounds : new Bounds(player.transform.position, Vector3.one * 0.5f);
+        if (!roomBounds.Intersects(pb)) return;
+        if (!BossFullyOnScreen(boss)) return;
+        if (pc != null) EnterMethod.Invoke(room, new object[] { pc });
+    }
+
     void Update()
     {
         if (room == null || EnteredField == null) return;
+        TakeOverTrigger();
+        CheckStartByView((bool)EnteredField.GetValue(room));
         bool entered = (bool)EnteredField.GetValue(room);
         if (entered && !wasEntered && running == null)
         {
