@@ -64,6 +64,24 @@ public static class NewMapCommandWatcher
                     if (EditorSceneManager.GetActiveScene().isDirty) { Debug.LogWarning("[새맵 명령] 지금 씬(" + EditorSceneManager.GetActiveScene().name + ")에 저장 안 된 변경이 있어서 안 열었어요."); continue; }
                     EditorSceneManager.OpenScene(line.Substring(5));
                 }
+                else if (line.StartsWith("area "))
+                {
+                    // area x0 y0 x1 y1 → 그 네모 안의 충돌(트리거 아닌 것)·팻말 목록 (읽기만)
+                    string[] p = line.Substring(5).Split(' ');
+                    Rect r = Rect.MinMaxRect(float.Parse(p[0]), float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]));
+                    string s = "[새맵 명령] area " + r + ":";
+                    foreach (Collider2D c in Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
+                    {
+                        Bounds b = c.bounds;
+                        if (c.isTrigger || b.max.x < r.xMin || b.min.x > r.xMax || b.max.y < r.yMin || b.min.y > r.yMax) continue;
+                        Transform t = c.transform;
+                        s += "\n  " + (t.parent != null ? t.parent.name + "/" : "") + t.name + " x " + b.min.x.ToString("0.##") + "~" + b.max.x.ToString("0.##") + " y " + b.min.y.ToString("0.##") + "~" + b.max.y.ToString("0.##");
+                    }
+                    foreach (GuideSign g in Object.FindObjectsByType<GuideSign>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                        if (r.Contains(g.transform.position)) s += "\n  팻말 " + g.name + " 위치 " + g.transform.position.ToString("0.##") + " 켜짐=" + g.gameObject.activeInHierarchy;
+                    Debug.Log(s);
+                    continue;
+                }
                 else if (line == "bossstate")
                 {
                     // 보스전 시험용 (읽기만): 플레이어 위치, 입구·출구 문 닫힘, 지금 BGM, 보스 상태

@@ -12,7 +12,10 @@ public static class NewMapGuideSigns
     const string ArtPath = "Assets/Map/NewMapArt/오브젝트/안내팻말.png";
     const string GroupName = "안내 팻말";
 
-    struct Def { public string title; public float x, y; public string[] rows; }
+    // red = '아직 못 가는 길 / 이제 갈 수 있는 길' 안내 (빨간 팻말·빨간 설명창). 12-04 사용자 아이디어
+    struct Def { public string title; public float x, y; public string[] rows; public bool red; }
+    static readonly Color Red = new Color(1f, 0.38f, 0.4f);
+    const string RedArtPath = "Assets/Map/NewMapArt/오브젝트/안내팻말_빨강.png";
 
     // x, y: 팻말을 세울 자리 (y에서 아래로 땅을 찾음)
     static readonly Def[] Signs =
@@ -23,10 +26,15 @@ public static class NewMapGuideSigns
             "Space|대쉬 — 앞으로 빠르게 미끄러지기", "|공중에서도 한 번 쓸 수 있어요",
             "X|공격 — 길을 막는 백혈구 벽도 부숴요",
             "C|공중에서 아래로 내려찍기", "|금 간 백혈구 바닥은 내려찍어서 부숴요" } },
+        // 12-04: 시작 지역 세로 탑 첫 발판(일반 점프로 닿게 낮춤) 위. 이단 점프를 얻어야 더 올라갈 수 있다는 걸 미리 보여 줌
+        new Def { title = "너무 높다", x = 6f, y = 4.5f, red = true, rows = new[] {
+            "|위 발판이 너무 높아서 닿지 않는다", "|이단 점프를 얻어야 올라갈 수 있을 것 같다" } },
         new Def { title = "체력 회복", x = 54f, y = 4f, rows = new[] {   // 완충 방 평평한 바닥
             "F|나노 캡슐로 체력 1칸 회복", "|쓰는 1초 동안 맞으면 취소돼요", "|캡슐은 체크포인트에서 다시 채워져요" } },
-        new Def { title = "이단 점프", x = 114.3f, y = 3f, rows = new[] {   // 항체(x 113) 오른쪽
-            "↑ ↑|공중에서 한 번 더 점프", "|이 방의 항체를 먹으면 쓸 수 있어요" } },
+        new Def { title = "이단 점프", x = 114.3f, y = 3f, red = true, rows = new[] {   // 항체(x 113) 오른쪽
+            // 12-04 사용자: '이 방의 항체를 먹으면…' 줄은 빼고, 아래 줄을 크게 ('!|' = 크게 보여 줄 줄)
+            "↑ ↑|공중에서 한 번 더 점프",
+            "!|처음 지역으로 가면 못 가던 길을 갈 수 있을 것 같다" } },
         new Def { title = "튕김 항체", x = 136.5f, y = 15f, rows = new[] {   // 11-30 혈류맵 높은 발판 (들어갈 때 처음 튕김 항체를 쓰기 직전)
             "↑ C|점프해서 항체 위로 내려찍기", "|높이 튕겨 올라요 — 너무 높은 벽은 이렇게 넘어요", "|튕기면 이단 점프도 다시 쓸 수 있어요" } },
         new Def { title = "큰 튕김 항체", x = 158f, y = 6f, rows = new[] {
@@ -44,6 +52,7 @@ public static class NewMapGuideSigns
         GameObject root = GameObject.Find("새맵_회색상자");
         if (root == null) { Debug.LogWarning("[새맵] 새맵_회색상자가 없어요."); return; }
         Sprite art = MakeArt();
+        Sprite redArt = MakeRedArt();
         List<string> log = new List<string>();
         Undo.SetCurrentGroupName("새맵 안내 팻말");
         int undo = Undo.GetCurrentGroup();
@@ -100,7 +109,7 @@ public static class NewMapGuideSigns
             SpriteRenderer sr = s.GetComponent<SpriteRenderer>();
             if (sr == null) sr = Undo.AddComponent<SpriteRenderer>(s);
             Undo.RecordObject(sr, name);
-            sr.sprite = art;
+            sr.sprite = d.red && redArt != null ? redArt : art;
             sr.sortingLayerName = "Objects";
             sr.sortingOrder = -20;
 
@@ -109,6 +118,7 @@ public static class NewMapGuideSigns
             Undo.RecordObject(gs, name);
             gs.title = d.title;
             gs.rows = d.rows;
+            gs.accent = d.red ? Red : new Color(0.4f, 1f, 0.95f);
             log.Add(d.title + " (" + d.x + ", " + groundY.ToString("0.##") + ")");
         }
 
@@ -228,6 +238,86 @@ public static class NewMapGuideSigns
         imp.textureCompression = TextureImporterCompression.Uncompressed;
         imp.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Sprite>(ArtPath);
+    }
+
+    // 빨간 팻말 그림: 청록 팻말 그림을 복사해서 청록 부분(초록이 빨강보다 진한 곳)만 빨강으로 바꿈. 받침·기둥·판 색은 그대로
+    static Sprite MakeRedArt()
+    {
+        Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(RedArtPath);
+        if (existing != null) return existing;
+        string proj = System.IO.Path.GetDirectoryName(Application.dataPath);
+        string src = System.IO.Path.Combine(proj, ArtPath);
+        if (!System.IO.File.Exists(src)) return null;
+        Texture2D tex = new Texture2D(2, 2);
+        tex.LoadImage(System.IO.File.ReadAllBytes(src));
+        Color[] px = tex.GetPixels();
+        for (int i = 0; i < px.Length; i++)
+        {
+            Color c = px[i];
+            if (c.g <= c.r + 0.05f) continue;   // 청록이 안 섞인 곳
+            // 청록(0.4, 1, 0.95) → 빨강(1, 0.36, 0.36). 판 색과 섞인 곳도 같은 비율로 붉게
+            px[i] = new Color(c.g, c.r * 0.9f, c.r * 0.9f, c.a);
+        }
+        tex.SetPixels(px);
+        tex.Apply();
+        string full = System.IO.Path.Combine(proj, RedArtPath);
+        System.IO.File.WriteAllBytes(full, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(RedArtPath);
+        // 청록 팻말과 같은 설정 (크기·기준점)
+        TextureImporter imp = (TextureImporter)AssetImporter.GetAtPath(RedArtPath);
+        imp.textureType = TextureImporterType.Sprite;
+        imp.spriteImportMode = SpriteImportMode.Single;
+        imp.spritePixelsPerUnit = 170f;
+        TextureImporterSettings st = new TextureImporterSettings();
+        imp.ReadTextureSettings(st);
+        st.spriteAlignment = (int)SpriteAlignment.Custom;
+        st.spritePivot = new Vector2(0.5f, 0.02f);
+        imp.SetTextureSettings(st);
+        imp.alphaIsTransparency = true;
+        imp.mipmapEnabled = false;
+        imp.textureCompression = TextureImporterCompression.Uncompressed;
+        imp.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(RedArtPath);
+    }
+
+    // 12-04: 시작 지역 세로 탑. 첫 발판을 일반 점프로 닿게 낮추고(높이 6 → 3), 그 위 두 발판도 조금 낮춤(11.5 → 9.5, 16.5 → 15.5)
+    //   → 일반 점프로는 첫 발판까지만, 이단 점프가 있어야 위로 감 (간격 6.5·6 < 이단 점프 약 7.3, > 일반 점프 약 3.7)
+    //   그다음 팻말을 다시 세움 (첫 발판 위 빨간 팻말, 항체 방 팻말 빨강)
+    [MenuItem("Tools/새맵/34. 시작 탑 이단 점프 안내 (첫 발판 낮추기·빨간 팻말)")]
+    static void StartTowerHint()
+    {
+        if (EditorApplication.isPlaying || EditorSceneManager.GetActiveScene().name != "메인씬 테스트")
+        {
+            EditorUtility.DisplayDialog("새맵", "Play를 끄고 '메인씬 테스트' 씬에서 실행해 주세요.", "확인");
+            return;
+        }
+        GameObject root = GameObject.Find("새맵_회색상자");
+        Transform group = root != null ? root.transform.Find("발판") : null;
+        if (group == null) { Debug.LogWarning("[새맵] 발판 묶음이 없어요."); return; }
+        string log = "[새맵] 34번 시작 탑:";
+        // (가운데 x, 지금 윗면 범위 최소~최대, 새 윗면) — 이미 옮겼으면 같은 값이라 그대로
+        log += MoveTop(group, 6f, 2.5f, 7f, 3f);
+        log += MoveTop(group, 10f, 8.5f, 12f, 9.5f);
+        log += MoveTop(group, 6f, 14.5f, 17f, 15.5f);
+        Physics2D.SyncTransforms();
+        Debug.Log(log);
+        Apply();
+    }
+
+    static string MoveTop(Transform group, float centerX, float minTop, float maxTop, float newTop)
+    {
+        foreach (BoxCollider2D c in group.GetComponentsInChildren<BoxCollider2D>(true))
+        {
+            Bounds b = c.bounds;
+            if (Mathf.Abs(b.center.x - centerX) > 0.1f || b.max.y < minTop || b.max.y > maxTop || b.size.x > 3.5f) continue;
+            if (c.GetComponent<MovingPlatform>() != null) continue;
+            Undo.RecordObject(c.transform, "발판 높이");
+            float before = b.max.y;
+            c.transform.position += new Vector3(0f, newTop - before, 0f);
+            return "\n  발판 x " + b.min.x.ToString("0.#") + "~" + b.max.x.ToString("0.#") + " 윗면 " + before.ToString("0.##") + " → " + newTop;
+        }
+        return "\n  (가운데 x " + centerX + ", 윗면 " + minTop + "~" + maxTop + " 발판 못 찾음)";
     }
 
     // 가운데 (cx, cy), 반 너비 hw, 반 높이 hh, 모서리 r 인 둥근 네모까지 거리 (안쪽 음수)
