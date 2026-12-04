@@ -305,6 +305,22 @@ public static class NewMapGuideSigns
         Apply();
     }
 
+    // 12-04: 노란 문 앞 '감염핵을 제거하자'를 크고 눈에 띄게 (HintBanner 붙이고, 문 앞 범위 가운데 위로)
+    [MenuItem("Tools/새맵/35. 감염핵 안내 글자 크게 (빛·테두리·등장 연출)")]
+    static void BigHeartHint()
+    {
+        if (EditorApplication.isPlaying) return;
+        Transform hint = null;
+        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (t.name == "[안내] 감염핵을 제거하자" && t.GetComponent<TextMesh>() != null) { hint = t; break; }
+        if (hint == null) { Debug.LogWarning("[새맵] '[안내] 감염핵을 제거하자' 글자를 못 찾았어요."); return; }
+        Undo.RecordObject(hint, "감염핵 글자");
+        hint.position = new Vector3(107.5f, 37.9f, 0f);   // 문 앞 안내 범위(x 105~110) 가운데 위, 땅(32.5)에서 5칸 위
+        if (hint.GetComponent<HintBanner>() == null) Undo.AddComponent<HintBanner>(hint.gameObject);
+        EditorSceneManager.MarkSceneDirty(hint.gameObject.scene);
+        Debug.Log("[새맵] 35번: 감염핵 안내 글자에 HintBanner 붙임, 위치 (107.5, 37.9). Ctrl+S로 저장해 주세요.");
+    }
+
     static string MoveTop(Transform group, float centerX, float minTop, float maxTop, float newTop)
     {
         foreach (BoxCollider2D c in group.GetComponentsInChildren<BoxCollider2D>(true))

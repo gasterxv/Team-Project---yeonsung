@@ -82,6 +82,35 @@ public static class NewMapCommandWatcher
                     Debug.Log(s);
                     continue;
                 }
+                else if (line.StartsWith("enable "))
+                {
+                    // enable 이름 → Play 중에만, 꺼져 있는 그 오브젝트를 켬 (시험용: 설정창 열기 등)
+                    if (!EditorApplication.isPlaying) { Debug.LogWarning("[새맵 명령] enable은 Play 중에만 해요."); continue; }
+                    string key = line.Substring(7).Trim();
+                    foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                        if (t.name == key) { t.gameObject.SetActive(true); Debug.Log("[새맵 명령] enable " + key); break; }
+                    continue;
+                }
+                else if (line.StartsWith("dump "))
+                {
+                    // dump 이름 → 그 오브젝트와 자식들의 그림(Renderer) 상태 (읽기만)
+                    string key = line.Substring(5).Trim();
+                    string s = "[새맵 명령] dump " + key + ":";
+                    foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    {
+                        if (t.name != key) continue;
+                        foreach (Renderer r in t.GetComponentsInChildren<Renderer>(true))
+                        {
+                            string c = r is SpriteRenderer sr ? " 색 " + sr.color + " 그림 " + (sr.sprite != null ? sr.sprite.name : "없음")
+                                     : r.GetComponent<TextMesh>() != null ? " 글자색 " + r.GetComponent<TextMesh>().color + " 크기 " + r.GetComponent<TextMesh>().fontSize : "";
+                            s += "\n  " + r.name + " 켜짐=" + (r.enabled && r.gameObject.activeInHierarchy) + " 층 " + r.sortingLayerName + " 순서 " + r.sortingOrder
+                                 + " 범위 " + r.bounds.min.ToString("0.##") + "~" + r.bounds.max.ToString("0.##") + c
+                                 + (r.sharedMaterial != null ? " 재질 " + r.sharedMaterial.name + "/" + r.sharedMaterial.shader.name : " 재질 없음");
+                        }
+                    }
+                    Debug.Log(s);
+                    continue;
+                }
                 else if (line == "bossstate")
                 {
                     // 보스전 시험용 (읽기만): 플레이어 위치, 입구·출구 문 닫힘, 지금 BGM, 보스 상태

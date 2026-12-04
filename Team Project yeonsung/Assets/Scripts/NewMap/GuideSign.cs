@@ -37,11 +37,32 @@ public class GuideSign : MonoBehaviour
             Bounds b = me.bounds;
             // 판(위쪽) 가운데 뒤
             g.transform.position = new Vector3(b.center.x, b.min.y + b.size.y * 0.77f, 0f);
-            float s = b.size.x * 1.9f / Mathf.Max(0.01f, transform.lossyScale.x);
+            float s = b.size.x * 2.6f / Mathf.Max(0.01f, transform.lossyScale.x);
             g.transform.localScale = new Vector3(s, s * 0.75f, 1f);
+
+            // 12-04 네온: 팻말 모양 그대로 팻말 색으로 칠한 사본을 조금 크게 뒤에 깔아 테두리가 네온처럼 빛나게
+            GameObject n = new GameObject("네온 테두리");
+            n.transform.SetParent(transform, false);
+            neon = n.AddComponent<SpriteRenderer>();
+            neon.sprite = me.sprite;
+            neon.sortingLayerID = me.sortingLayerID;
+            neon.sortingOrder = me.sortingOrder - 1;
+            // 판 가운데를 기준으로 키움 (기준점이 받침 아래라서 그냥 키우면 위로 밀림)
+            Vector3 board = new Vector3(b.center.x, b.min.y + b.size.y * 0.77f, 0f);
+            n.transform.localScale = Vector3.one * 1.16f;
+            n.transform.position = transform.position + (transform.position - board) * 0.16f;
+            boardCenter = board;
+            boardTop = b.max.y;
+            boardWidth = b.size.x;
         }
         GuidePanel.Ensure();
     }
+
+    // 네온 효과 상태
+    SpriteRenderer neon;
+    Vector3 boardCenter;
+    float boardTop, boardWidth, nextFlicker = 2f, flickerUntil, nextMote = 0.5f;
+    bool wasShown;
 
     void OnDisable() { if (current == this) current = null; }
 
@@ -67,11 +88,38 @@ public class GuideSign : MonoBehaviour
         bool shown = current == this;
         glowAmount = Mathf.MoveTowards(glowAmount, shown ? 1f : 0f, Time.deltaTime * 4f);
         timer += Time.deltaTime;
+        // 네온처럼 가끔 짧게 깜빡 (몇 초에 한 번, 0.06~0.12초)
+        if (timer >= nextFlicker)
+        {
+            flickerUntil = timer + Random.Range(0.06f, 0.12f);
+            nextFlicker = timer + Random.Range(2.5f, 6f);
+        }
+        float flick = timer < flickerUntil ? 0.35f : 1f;
         if (glow != null)
         {
-            float idle = 0.16f + 0.08f * Mathf.Sin(timer * 2.4f);   // 멀리서도 살짝 숨 쉬듯 빛남 → 읽을 것이 있다는 표시
-            glow.color = new Color(accent.r, accent.g, accent.b, Mathf.Lerp(idle, 0.55f, glowAmount));
+            float idle = 0.45f + 0.12f * Mathf.Sin(timer * 2.4f);   // 멀리서도 숨 쉬듯 빛남 → 읽을 것이 있다는 표시
+            glow.color = new Color(accent.r, accent.g, accent.b, Mathf.Lerp(idle, 0.9f, glowAmount) * flick);
         }
+        if (neon != null)
+        {
+            float a = Mathf.Lerp(0.8f + 0.15f * Mathf.Sin(timer * 3.1f), 1f, glowAmount) * flick;
+            neon.color = new Color(accent.r, accent.g, accent.b, a);
+        }
+        // 작은 빛 알갱이가 판 위로 피어오름 (가까이 가면 더 자주)
+        if (timer >= nextMote && neon != null)
+        {
+            nextMote = timer + (shown ? Random.Range(0.12f, 0.25f) : Random.Range(0.6f, 1.2f));
+            Vector2 at = new Vector2(boardCenter.x + Random.Range(-boardWidth * 0.4f, boardWidth * 0.4f), boardTop - 0.05f);
+            GameFx.Emit(GameFx.Dot, at, new Vector2(Random.Range(-0.15f, 0.15f), Random.Range(0.35f, 0.7f)), Random.Range(0.7f, 1.2f),
+                Random.Range(0.13f, 0.2f), 0.02f, new Color(Mathf.Lerp(accent.r, 1f, 0.4f), Mathf.Lerp(accent.g, 1f, 0.4f), Mathf.Lerp(accent.b, 1f, 0.4f), 1f), new Color(accent.r, accent.g, accent.b, 0f));
+        }
+        // 설명창이 뜨는 순간 한 번 빛 고리가 퍼짐
+        if (shown && !wasShown && neon != null)
+        {
+            GameFx.RingWave(boardCenter, 0.3f, boardWidth * 1.6f, 0.4f, new Color(accent.r, accent.g, accent.b, 0.8f), 0.75f);
+            GameFx.Flash(boardCenter, boardWidth * 1.3f, new Color(accent.r, accent.g, accent.b, 0.5f), 0.12f);
+        }
+        wasShown = shown;
     }
 
     public static GuideSign Current => current;
