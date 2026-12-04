@@ -64,6 +64,84 @@ public static class NewMapCommandWatcher
                     if (EditorSceneManager.GetActiveScene().isDirty) { Debug.LogWarning("[새맵 명령] 지금 씬(" + EditorSceneManager.GetActiveScene().name + ")에 저장 안 된 변경이 있어서 안 열었어요."); continue; }
                     EditorSceneManager.OpenScene(line.Substring(5));
                 }
+                else if (line == "bossstate")
+                {
+                    // 보스전 시험용 (읽기만): 플레이어 위치, 입구·출구 문 닫힘, 지금 BGM, 보스 상태
+                    string s = "[새맵 명령] bossstate t=" + Time.time.ToString("0.0");
+                    PlayerController pl = Object.FindFirstObjectByType<PlayerController>();
+                    s += " | 플레이어 " + (pl != null ? pl.transform.position.ToString("0.#") + (pl.IsDead ? " 죽음" : "") + (pl.enabled ? "" : " 멈춤") : "없음");
+                    foreach (BossRoomDoor d in Object.FindObjectsByType<BossRoomDoor>(FindObjectsSortMode.None))
+                    {
+                        Collider2D c = d.GetComponent<Collider2D>();
+                        s += " | " + d.name + " 닫힘=" + (c != null && c.enabled);
+                    }
+                    SoundManager sm = SoundManager.Instance;
+                    if (sm != null)
+                    {
+                        var bgmField = typeof(SoundManager).GetField("bgmSource", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                        AudioSource src = bgmField != null ? bgmField.GetValue(sm) as AudioSource : null;
+                        s += " | BGM " + (src != null && src.clip != null ? src.clip.name + (src.isPlaying ? "(재생)" : "(멈춤)") : "-");
+                    }
+                    foreach (BossController b in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+                        s += " | 보스 " + b.CurrentState + " " + b.transform.position.ToString("0.##");
+                    Camera cam = Camera.main;
+                    if (cam != null) s += " | 카메라 x " + (cam.transform.position.x - cam.orthographicSize * cam.aspect).ToString("0.#") + "~" + (cam.transform.position.x + cam.orthographicSize * cam.aspect).ToString("0.#");
+                    Debug.Log(s);
+                    continue;
+                }
+                else if (line.StartsWith("sety "))
+                {
+                    // sety 부모이름/이름 y → 그 오브젝트의 높이(y)만 바꿈 (x는 그대로, 되돌리기 가능)
+                    if (EditorApplication.isPlaying) { Debug.LogWarning("[새맵 명령] Play 중이라 안 했어요."); continue; }
+                    string rest = line.Substring(5).Trim();
+                    int sp = rest.LastIndexOf(' ');
+                    string key = rest.Substring(0, sp);
+                    float y = float.Parse(rest.Substring(sp + 1));
+                    int n = 0;
+                    foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    {
+                        if ((t.parent != null ? t.parent.name + "/" : "") + t.name != key) continue;
+                        Undo.RecordObject(t, "높이 맞추기");
+                        Vector3 before = t.position;
+                        t.position = new Vector3(before.x, y, before.z);
+                        EditorSceneManager.MarkSceneDirty(t.gameObject.scene);
+                        Debug.Log("[새맵 명령] sety " + key + ": " + before.ToString("0.###") + " → " + t.position.ToString("0.###"));
+                        n++;
+                    }
+                    if (n == 0) Debug.LogWarning("[새맵 명령] sety: '" + key + "' 못 찾음");
+                    continue;
+                }
+                else if (line.StartsWith("info "))
+                {
+                    // 이름에 글자가 들어간 오브젝트의 위치·충돌 범위·그림 범위, 충돌 아래 끝 바로 밑 바닥 높이 (읽기만)
+                    string key = line.Substring(5).Trim();
+                    string s = "[새맵 명령] info " + key + ":";
+                    foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    {
+                        if (!t.name.Contains(key)) continue;
+                        s += "\n  " + (t.parent != null ? t.parent.name + "/" : "") + t.name + " 켜짐=" + t.gameObject.activeInHierarchy
+                             + " 위치 " + t.position.ToString("0.###") + " 크기 " + t.lossyScale.ToString("0.###");
+                        foreach (Collider2D c in t.GetComponents<Collider2D>())
+                        {
+                            Bounds b = c.bounds;
+                            s += "\n    충돌 " + c.GetType().Name + (c.isTrigger ? "(트리거)" : "") + " 켜짐=" + c.enabled + " x " + b.min.x.ToString("0.###") + "~" + b.max.x.ToString("0.###") + " y " + b.min.y.ToString("0.###") + "~" + b.max.y.ToString("0.###");
+                            if (!c.isTrigger)
+                            {
+                                RaycastHit2D[] hits = Physics2D.RaycastAll(new Vector2(b.center.x, b.min.y - 0.01f), Vector2.down, 30f);
+                                foreach (RaycastHit2D h in hits)
+                                {
+                                    if (h.collider == null || h.collider.isTrigger || h.collider.attachedRigidbody == c.attachedRigidbody && c.attachedRigidbody != null) continue;
+                                    s += "\n    바로 아래 바닥: " + h.collider.name + " 윗면 y " + h.point.y.ToString("0.###") + " (사이 " + (b.min.y - h.point.y).ToString("0.###") + ")";
+                                    break;
+                                }
+                            }
+                        }
+                        foreach (SpriteRenderer r in t.GetComponents<SpriteRenderer>())
+                            s += "\n    그림 " + (r.sprite != null ? r.sprite.name : "-") + " x " + r.bounds.min.x.ToString("0.###") + "~" + r.bounds.max.x.ToString("0.###") + " y " + r.bounds.min.y.ToString("0.###") + "~" + r.bounds.max.y.ToString("0.###");
+                    }
+                    Debug.Log(s);
+                    continue;
+                }
                 else if (line.StartsWith("pick "))
                 {
                     // 그 점을 덮는 그림 조각들 (그리는 순서와 함께)

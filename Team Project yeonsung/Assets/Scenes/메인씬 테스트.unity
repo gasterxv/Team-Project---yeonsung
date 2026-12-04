@@ -17069,11 +17069,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1653050023850310939, guid: aeec5b54596c11e4aa07c23334758fa1, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 190
+      value: 206.21
       objectReference: {fileID: 0}
     - target: {fileID: 1653050023850310939, guid: aeec5b54596c11e4aa07c23334758fa1, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5672083
+      value: 1.547
       objectReference: {fileID: 0}
     - target: {fileID: 1653050023850310939, guid: aeec5b54596c11e4aa07c23334758fa1, type: 3}
       propertyPath: m_LocalPosition.z
@@ -62665,6 +62665,10 @@ MonoBehaviour:
   fillArea: {x: 0.18980892, y: 0.96050954, z: 0.19036144, w: 0.5421687}
   portraitCenter: {x: 0.13248408, y: 0.50240964}
   barWidth: 1000
+  barHeight: 170
+  stretchAt: 0.6624204
+  portraitRadius: 0.36144578
+  effectLeft: 0.23694268
   trailSpeed: 0.6
 --- !u!1001 &785192651
 PrefabInstance:
