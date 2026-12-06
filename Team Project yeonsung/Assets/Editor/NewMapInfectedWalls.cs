@@ -67,6 +67,29 @@ public static class NewMapInfectedWalls
             log += d.name + ": 감염벽 그림 " + n + "조각 (높이 " + b.size.y.ToString("0.0") + ")\n";
         }
 
+        log += YellowDoorArt(pieces);
+
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("[새맵] 감염벽 그림:\n" + log);
+    }
+
+    // 노란 문 감염벽 그림 폭 (12-07): 그림 칸(1.2) 그대로 쓰면 위 땅 기둥(1.2 + 양옆 벽 띠 테두리 → 약 1.27로 보임)보다
+    // 보라 그림이 좁아 보였음(약 1.06) → 1.2배로 넓혀 기둥과 폭을 맞춤. 충돌(문 막힘)은 그대로
+    const float YellowDoorWidthScale = 1.2f;
+
+    [MenuItem("Tools/새맵/20-1. 노란 문 감염벽 폭 맞추기")]
+    static void ApplyYellowDoorOnly()
+    {
+        Sprite[] pieces = LoadPieces();
+        if (pieces == null) return;
+        string log = YellowDoorArt(pieces);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("[새맵] 노란 문 감염벽 그림:\n" + log + "Ctrl+S로 저장해 주세요.");
+    }
+
+    static string YellowDoorArt(Sprite[] pieces)
+    {
+        string log = "";
         // 노란 문(감염된 문): 감염핵을 부수면 문 오브젝트가 통째로 꺼지므로 자식 그림도 같이 사라짐
         foreach (InfectedDoor d in Object.FindObjectsByType<InfectedDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
@@ -86,11 +109,12 @@ public static class NewMapInfectedWalls
             art.transform.position = new Vector3(d.transform.position.x, d.transform.position.y + size.y * 0.5f, d.transform.position.z);
             art.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, Mathf.Abs(ls.x)), 1f / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
             int n = InfectedWallArt.Build(art.transform, pieces, size.x, size.y, box.sortingLayerID, box.sortingOrder).Count;
+            // 폭을 Build에 넘기면 조각 수·세로 비율이 바뀌어 모양이 달라짐 → 쌓은 그대로 가로만 늘림
+            Vector3 als = art.transform.localScale;
+            art.transform.localScale = new Vector3(als.x * YellowDoorWidthScale, als.y, als.z);
             log += d.name + ": 감염벽 그림 " + n + "조각 (높이 " + size.y.ToString("0.0") + ")\n";
         }
-
-        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        Debug.Log("[새맵] 감염벽 그림:\n" + log);
+        return log;
     }
 
     static Sprite[] LoadPieces()
