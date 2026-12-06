@@ -46,7 +46,8 @@ public static class NewMapGroundSkin
     static Sprite floorCapL, floorCapR;
 
     const float Cell = 0.1f;
-    static readonly Color FillColor = new Color(0.11f, 0.035f, 0.04f);   // 띠 아래쪽 어두운 색
+    // 땅 속 색 (12-06: 0.11,0.035,0.04 거의 검정 → 조금 밝은 어두운 살색. 땅 속 무늬 그림의 평균 색과 같게 맞춤)
+    static readonly Color FillColor = new Color(52f / 255f, 20f / 255f, 24f / 255f);
     // 그리는 순서: 메인씬 원경(배경)이 Default 층 -1000·-1001이라 그보다 앞(-900~)에 둠
     // 땅 안쪽 -900 < 벽 -850~ < 천장 -700~ < 바닥 -600~ (줄마다 2칸씩: 벽 최대 75줄, 천장 50줄, 바닥 이후 여유)
     const int FillOrder = -900, WallOrder = -850, CeilingOrder = -700, FloorOrder = -600;
@@ -79,14 +80,15 @@ public static class NewMapGroundSkin
         capR = MakeFaded(CapRPath, new Vector2(CapRPivotX, PivotY), false);
         square = AssetDatabase.LoadAssetAtPath<Sprite>(SquarePath);
         if (mid == null || capL == null || capR == null || square == null) { Debug.LogWarning("[새맵] 땅 그림을 못 찾았어요: " + Dir); return; }
+        // 12-06: 바닥 조각도 아래쪽 끝이 거의 검은 색 단색이라, 땅 속 무늬 위에 검은 줄이 남음 → 끝을 투명하게 푼 사본(바닥/페이드/)을 씀
         floorSegs = new Sprite[SegPerStrip * 2];
         for (int k = 0; k < SegPerStrip; k++)
         {
-            floorSegs[k] = AssetDatabase.LoadAssetAtPath<Sprite>(FloorDir + "중경땅_A_" + k.ToString("00") + ".png");
-            floorSegs[SegPerStrip + k] = AssetDatabase.LoadAssetAtPath<Sprite>(FloorDir + "중경땅_B_" + k.ToString("00") + ".png");
+            floorSegs[k] = MakeFadedFloor(FloorDir + "중경땅_A_" + k.ToString("00") + ".png");
+            floorSegs[SegPerStrip + k] = MakeFadedFloor(FloorDir + "중경땅_B_" + k.ToString("00") + ".png");
         }
-        floorCapL = AssetDatabase.LoadAssetAtPath<Sprite>(FloorDir + "중경땅_왼끝.png");
-        floorCapR = AssetDatabase.LoadAssetAtPath<Sprite>(FloorDir + "중경땅_오른끝.png");
+        floorCapL = MakeFadedFloor(FloorDir + "중경땅_왼끝.png");
+        floorCapR = MakeFadedFloor(FloorDir + "중경땅_오른끝.png");
         foreach (Sprite fs in floorSegs) if (fs == null) { floorSegs = null; break; }
         if (floorSegs == null || floorCapL == null || floorCapR == null)
             Debug.LogWarning("[새맵] 중경 땅 바닥 조각을 못 찾아서 바닥도 벽 그림으로 깔아요: " + FloorDir);
@@ -122,13 +124,17 @@ public static class NewMapGroundSkin
             walls += ScanColumn(i, false);
         }
 
-        // 땅 블록 안쪽 = 띠 아래쪽 어두운 색, 맨 뒤에 그림
+        // 땅 블록 안쪽, 맨 뒤에 그림
+        // 12-06: 두꺼운 땅 속(예: 혈류 복도 바닥 x 112~156, y 20~30.5)이 점프맵에서 검은 구멍처럼 보였음
+        //   → 단색 대신 땅 무늬(땅_속_무늬.png)를 세상 좌표로 깔아 땅처럼 보이게. 띠 그림 끝은 투명하게 풀려서 무늬로 이어짐
+        Material inside = InsideMaterial();
         foreach (BoxCollider2D c in blocks)
         {
             SpriteRenderer r = c.GetComponent<SpriteRenderer>();
             if (r == null) continue;
             Undo.RecordObject(r, "땅 색");
-            r.color = FillColor;
+            if (inside != null) { r.sharedMaterial = inside; r.color = Color.white; }
+            else r.color = FillColor;
             r.sortingOrder = FillOrder;
         }
 
@@ -429,6 +435,33 @@ public static class NewMapGroundSkin
         return m;
     }
 
+    // ---- 땅 속 무늬 (12-06) ----
+    const string InsidePatternPath = Dir + "땅_속_무늬.png";   // 1024px = 4칸, 위아래·좌우 이음새 없이 반복되는 그림
+    const string InsideShaderPath = "Assets/Map/NewMapArt/땅/GroundInsidePattern.shader", InsideMatPath = "Assets/Map/NewMapArt/땅/땅_속_무늬.mat";
+    const float InsideTile = 4f;
+    static Material InsideMaterial()
+    {
+        Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(InsidePatternPath);
+        Shader sh = AssetDatabase.LoadAssetAtPath<Shader>(InsideShaderPath);
+        if (tex == null || sh == null) { Debug.LogWarning("[새맵] 땅 속 무늬 그림이나 셰이더가 없어서 예전처럼 단색으로 칠해요."); return null; }
+        TextureImporter ti = AssetImporter.GetAtPath(InsidePatternPath) as TextureImporter;
+        if (ti != null && (ti.wrapMode != TextureWrapMode.Repeat || ti.textureType != TextureImporterType.Default))
+        {
+            ti.textureType = TextureImporterType.Default;
+            ti.wrapMode = TextureWrapMode.Repeat;
+            ti.mipmapEnabled = true;
+            ti.SaveAndReimport();
+            tex = AssetDatabase.LoadAssetAtPath<Texture2D>(InsidePatternPath);
+        }
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(InsideMatPath);
+        if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, InsideMatPath); }
+        m.shader = sh;
+        m.SetTexture("_Pattern", tex);
+        m.SetFloat("_TileSize", InsideTile);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     // ---- 모서리 그림 만들기: 띠 그림을 깊이(줄)마다 평균 낸 색 → 꼭짓점에서의 거리로 칠함 ----
     const int CornerPx = 128;
     const string CornerWallPath = Dir + "모서리_채움_벽.png", CornerFloorPath = FloorDir + "모서리_채움_바닥.png";
@@ -437,6 +470,55 @@ public static class NewMapGroundSkin
     // ---- 띠 그림 안쪽 끝을 땅 안쪽 색으로 (FadeStart~FadeEnd 깊이에서 서서히) ----
     const string FadeDir = Dir + "페이드/";
     const float FadeStart = Depth * 0.45f, FadeEnd = Depth * 0.95f;
+
+    // 깊이 d에서 얼마나 투명하게 풀지 (0 = 그대로, 1 = 완전히 투명). 깊이 60%부터 95%까지 서서히
+    static float InsideAlphaFade(float d) { return InsideAlphaFade(d, Depth); }
+    static float InsideAlphaFade(float d, float full)
+    {
+        float k = Mathf.Clamp01((d - full * 0.6f) / (full * 0.35f));
+        return k * k * (3f - 2f * k);
+    }
+
+    // 바닥 조각(중경 땅) 사본: 아래쪽 끝을 땅 속 색으로 바꾸면서 투명하게 (원본은 그대로). 기준점·PPU는 원본 설정을 그대로 씀
+    const string FloorFadeDir = FloorDir + "페이드/";
+    static Sprite MakeFadedFloor(string srcPath)
+    {
+        Sprite srcSprite = AssetDatabase.LoadAssetAtPath<Sprite>(srcPath);
+        string root = System.IO.Path.GetDirectoryName(Application.dataPath);
+        string full = System.IO.Path.Combine(root, srcPath);
+        if (srcSprite == null || !System.IO.File.Exists(full)) return srcSprite;
+        Vector2 pivot = new Vector2(srcSprite.pivot.x / srcSprite.rect.width, srcSprite.pivot.y / srcSprite.rect.height);
+        float ppu = srcSprite.pixelsPerUnit;
+        string outPath = FloorFadeDir + System.IO.Path.GetFileName(srcPath);
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, FloorFadeDir));
+        Texture2D t = new Texture2D(2, 2);
+        t.LoadImage(System.IO.File.ReadAllBytes(full));
+        Color[] px = t.GetPixels();
+        int w = t.width, h = t.height;
+        for (int y = 0; y < h; y++)
+        {
+            float d = ((h - 1 - y) - FTop) / FPPU;   // 밟는 면에서 아래로 깊이
+            float k = Mathf.Clamp01((d - FDepth * 0.45f) / (FDepth * 0.5f));
+            k = k * k * (3f - 2f * k);
+            float fa = InsideAlphaFade(d, FDepth);
+            if (k <= 0f && fa <= 0f) continue;
+            for (int x = 0; x < w; x++)
+            {
+                Color c = px[y * w + x];
+                Color o = Color.Lerp(c, FillColor, k);
+                o.a = c.a * (1f - fa);
+                px[y * w + x] = o;
+            }
+        }
+        t.SetPixels(px);
+        t.Apply();
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(root, outPath), t.EncodeToPNG());
+        Object.DestroyImmediate(t);
+        AssetDatabase.ImportAsset(outPath);
+        Setup(outPath, pivot, ppu);
+        Sprite faded = AssetDatabase.LoadAssetAtPath<Sprite>(outPath);
+        return faded != null ? faded : srcSprite;
+    }
 
     static Sprite MakeFaded(string srcPath, Vector2 pivot, bool fillAlpha)
     {
@@ -459,7 +541,8 @@ public static class NewMapGroundSkin
             {
                 Color c = px[y * w + x];
                 Color o = Color.Lerp(c, FillColor, k);
-                o.a = fillAlpha ? Mathf.Lerp(c.a, 1f, k) : c.a;   // 가운데 조각: 맨 끝 투명한 줄도 땅 색으로 메움
+                // 12-06: 예전엔 끝을 단색으로 메웠는데(fillAlpha), 이제 땅 속에 무늬가 있으니 끝을 투명하게 풀어서 무늬로 이어지게
+                o.a = c.a * (1f - InsideAlphaFade(d));
                 px[y * w + x] = o;
             }
         }
@@ -479,7 +562,7 @@ public static class NewMapGroundSkin
         string wallSrc = FadeDir + "땅_가운데_반복.png";
         List<Color> wallProf = Profile(wallSrc, SurfaceFromTop, PPU);
         cornerWall = MakeCorner(wallProf, wallProf, CornerWallPath);
-        cornerFloor = floorSegs != null ? MakeCorner(wallProf, Profile(FloorDir + "중경땅_A_07.png", FTop, FPPU), CornerFloorPath) : cornerWall;
+        cornerFloor = floorSegs != null ? MakeCorner(wallProf, Profile(FloorFadeDir + "중경땅_A_07.png", FTop, FPPU), CornerFloorPath) : cornerWall;
     }
 
     // 띠 그림의 깊이별 평균 색 (0.01칸 간격, 밟는 면 아래 25px부터 = 테두리 검은 선 피함). 무늬 때문에 고리가 보이지 않게 앞뒤로 부드럽게
@@ -528,7 +611,8 @@ public static class NewMapGroundSkin
                 float wy = Mathf.Atan2(dy, dx) / (Mathf.PI * 0.5f);   // 0 = 가로 가장자리, 1 = 세로 가장자리
                 Color c = Color.Lerp(profX[k], profY[Mathf.Min(k, profY.Count - 1)], wy);
                 if (r > Depth) c = Color.Lerp(c, FillColor, Mathf.Clamp01((r - Depth) / (Depth * 0.4f)));
-                c.a = 1f;
+                // 12-06: 띠와 같은 깊이에서 투명하게 풀어 뒤의 땅 속 무늬가 비치게 (끝에 단색 네모가 남지 않게)
+                c.a = 1f - InsideAlphaFade(r);
                 t.SetPixel(px, py, c);
             }
         t.Apply();
