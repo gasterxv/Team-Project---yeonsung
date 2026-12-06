@@ -147,6 +147,25 @@ public class SettingsWindow : MonoBehaviour
         Stretch(panel.rectTransform);
         if (panelSprite == null) panel.color = new Color(0.06f, 0.06f, 0.06f, 0.95f);
 
+        // 12-04 사용자: '사운드' 제목을 띠 가운데로. 그림 속 왼쪽 글자(x 218~307, y 141~170)는 띠 안 색(검정)으로 덮고,
+        // 같은 크기 흰 글자를 띠(x 144~1761, y 118~189) 가운데에 다시 씀 (작가님 그림 원본은 그대로)
+        if (panelSprite != null)
+        {
+            Image cover = Img(window, "그림 속 '사운드' 글자 덮기", null, Color.black);
+            Place(cover.rectTransform, 212f, 134f, 314f, 177f);
+        }
+        GameObject title = new GameObject("제목 '사운드' (가운데)", typeof(RectTransform), typeof(Text));
+        title.transform.SetParent(window, false);
+        Text tt = title.GetComponent<Text>();
+        tt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        tt.text = "사운드";
+        tt.fontSize = 40;
+        tt.fontStyle = FontStyle.Bold;
+        tt.alignment = TextAnchor.MiddleCenter;
+        tt.color = Color.white;
+        tt.raycastTarget = false;
+        Place(tt.rectTransform, 144f, 118f, 1761f, 189f);
+
         // [효과] '사운드' 제목 띠 위로 가끔 지나가는 빛줄기 (둥근 끝은 피해서 안쪽만)
         GameObject sa = new GameObject("제목 빛줄기 영역", typeof(RectTransform), typeof(RectMask2D));
         sa.transform.SetParent(window, false);
