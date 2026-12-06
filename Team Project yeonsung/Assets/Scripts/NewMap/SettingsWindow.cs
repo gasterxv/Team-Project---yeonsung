@@ -20,6 +20,8 @@ public class SettingsWindow : MonoBehaviour
     [Tooltip("설정창 그림 크기 배율 (아래 나가기 버튼 자리를 남김)")]
     public float panelScale = 0.86f;
     public float panelOffsetY = 45f;
+    [Tooltip("그리는 순서. 게임 중에는 일시정지 창(900)보다 위여야 해서 950 (게임중설정 프리팹)")]
+    public int sortingOrder = 500;
 
     static readonly Color Blue = new Color(87f / 255f, 115f / 255f, 1f);
     const float ArtW = 1920f, ArtH = 1080f;
@@ -99,7 +101,7 @@ public class SettingsWindow : MonoBehaviour
         if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.overrideSorting = true;
-        canvas.sortingOrder = 500;
+        canvas.sortingOrder = sortingOrder;
         CanvasScaler scaler = gameObject.GetComponent<CanvasScaler>();
         if (scaler == null) scaler = gameObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -273,7 +275,7 @@ public class SettingsWindow : MonoBehaviour
         b.onClick.AddListener(Close);
     }
 
-    static void PlayUi()
+    public static void PlayUi()
     {
         AudioClip c = Resources.Load<AudioClip>("사운드/UI/시작,설정");
         if (c != null && SoundManager.Instance != null) SoundManager.Instance.PlaySE(c);
