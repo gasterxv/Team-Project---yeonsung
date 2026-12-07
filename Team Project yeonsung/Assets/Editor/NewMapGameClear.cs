@@ -197,6 +197,28 @@ public static class NewMapGameClear
         StartShots(BounceTimes);
     }
 
+    // 시험용 (Play 중): 지금 게임 화면을 원래 크기로 Temp/shot.png에 저장
+    [MenuItem("Tools/새맵/테스트 이동/게임 화면 찍기 (Temp-shot.png)")]
+    static void Shot() { ScreenCapture.CaptureScreenshot("Temp/shot.png"); }
+
+    // 시험용 (Play 중): 0.12초마다 16장 (Temp/seq_00~15.png) — 움직임 확인용
+    static int seqLeft; static float seqNext; static int seqIndex;
+    [MenuItem("Tools/새맵/테스트 이동/게임 화면 연속 찍기 (Temp-seq)")]
+    static void Seq()
+    {
+        seqLeft = 16; seqIndex = 0; seqNext = 0f;
+        EditorApplication.update -= SeqTick;
+        EditorApplication.update += SeqTick;
+    }
+    static void SeqTick()
+    {
+        if (!EditorApplication.isPlaying || seqLeft <= 0) { EditorApplication.update -= SeqTick; return; }
+        if (Time.realtimeSinceStartup < seqNext) return;
+        seqNext = Time.realtimeSinceStartup + 0.12f;
+        ScreenCapture.CaptureScreenshot("Temp/seq_" + seqIndex.ToString("00") + ".png");
+        seqIndex++; seqLeft--;
+    }
+
     // 시험용 (Play 중): 보스 체력·위치를 콘솔에 적기
     [MenuItem("Tools/새맵/테스트 이동/보스 체력 적기 (시험)")]
     static void LogBossHp()

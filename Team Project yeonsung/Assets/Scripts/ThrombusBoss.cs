@@ -115,6 +115,8 @@ public class BossController : MonoBehaviour
     [Header("패턴 1 연출: 화면 밖까지 솟구쳤다가 플레이어 자리로 내려찍기")]
     [SerializeField, Min(1f)] private float pattern1RiseSpeed = 30f;
     [SerializeField, Min(1f)] private float pattern1DropSpeed = 34f;
+    [SerializeField, Min(1f)] private float pattern1SlamWidth = 1.5f;   // [12-01] 착지 순간 맞는 범위 = 보스 몸 가로 × 이 값
+    [SerializeField, Min(1)] private int pattern1SlamHearts = 2;        // [12-01] 내려찍기에 맞으면 깎이는 체력 칸
     [SerializeField, Min(0f)] private float pattern1HangTime = 0.8f;      // 화면 밖에서 기다리는 시간 (바닥 그림자가 플레이어를 따라감)
     [SerializeField, Min(0f)] private float pattern1LockTime = 0.25f;     // 떨어지기 직전 이 시간 동안은 그림자 위치 고정 (피할 틈)
     private enum P1Step { Rise, Hang, Drop }
@@ -508,10 +510,23 @@ public class BossController : MonoBehaviour
         body.position = new Vector2(p1TargetX, p1FloorY);
         EndPattern1Flight();
         body.linearVelocity = Vector2.zero;
+        SlamHit();
         ScreenShake.Shake(0.45f, 0.4f);   // 쾅!
         PlayBossSound(slamAttackSound);
         phase = PatternPhase.Recovery;
         PlayAnimation(P1Land, true);
+    }
+
+    // [12-01 팀원 요청] 내려찍기 착지 순간: 보스 몸보다 넓은 범위(가로 pattern1SlamWidth배, 바닥~몸 위)에 있으면 체력 pattern1SlamHearts칸
+    private void SlamHit()
+    {
+        if (damageTarget == null || damageTarget.IsDead || playerBodyCollider == null || !playerBodyCollider.isActiveAndEnabled) return;
+        Vector2 offset = (Vector2)bossBodyCollider.bounds.center - body.position;   // 몸 충돌 칸의 위치 차이 (방금 옮긴 자리에 맞춤)
+        Vector2 size = bossBodyCollider.bounds.size;
+        Vector2 center = new Vector2(p1TargetX, p1FloorY) + offset;
+        Bounds slam = new Bounds(center, new Vector3(size.x * pattern1SlamWidth, size.y + 0.6f, 10f));
+        if (slam.Intersects(playerBodyCollider.bounds))
+            damageTarget.TakeHeartsFrom(pattern1SlamHearts, center);
     }
 
     // 카메라 위쪽 끝보다 보스 몸 높이만큼 더 위 (완전히 안 보이게)
@@ -910,13 +925,15 @@ public class BossController : MonoBehaviour
         // [11-30 사용자] 몸 닿음 피해 범위가 그림보다 넓어서 C로 내려찍은 뒤 맞던 것:
         //   ① 가장자리를 스치는 건 안 맞고 contactInset만큼 파고들어야 맞음
         //   ② 무적(C 공격 중·맞은 직후)이 끝난 뒤 contactGraceTime 동안은 몸 닿음 피해 없음 (빠져나갈 시간)
-        bool touching = distance.isValid && distance.distance <= -contactInset;
+        // 내려찍기(패턴 1) 중에는 스치기만 해도 맞고 체력 pattern1SlamHearts칸 [12-01 팀원 요청]
+        bool slamming = currentState == BossState.Pattern1;
+        bool touching = distance.isValid && distance.distance <= (slamming ? 0f : -contactInset);
         if (damageTarget != null && damageTarget.IsInvincible) lastPlayerInvincibleTime = Time.time;
         bool grace = Time.time - lastPlayerInvincibleTime < contactGraceTime;
         if (touching && !wasTouchingPlayer && !grace && damageTarget != null && !damageTarget.IsDead)
         {
-            int damage = currentState == BossState.Pattern1 ? 30 : contactDamage;
-            if (damage > 0) damageTarget.TakeDamageFrom(damage, bossBodyCollider.bounds.center);
+            if (slamming) damageTarget.TakeHeartsFrom(pattern1SlamHearts, bossBodyCollider.bounds.center);
+            else if (contactDamage > 0) damageTarget.TakeDamageFrom(contactDamage, bossBodyCollider.bounds.center);
         }
         wasTouchingPlayer = touching;
     }

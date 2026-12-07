@@ -54,7 +54,7 @@ MonoBehaviour:
   maxRemainingHealPotion: 3
   moveLeftKey: 276
   moveRightKey: 275
-  moveSpeed: 6.5
+  moveSpeed: 7.1
   movementSound: {fileID: 0}
   normalAttackSound: {fileID: 0}
   specialAttackSound: {fileID: 0}
@@ -68,7 +68,7 @@ MonoBehaviour:
   jumpForce: 8.5
   dashKey: 32
   dashDistance: 3
-  dashDuration: 0.15
+  dashDuration: 0.11
   dashCooldown: 0.8
   dashIgnoreGravity: 1
   attackKey: 120

@@ -108,8 +108,9 @@ public class PlayerFx : MonoBehaviour
             stepTimer -= dt;
             if (stepTimer <= 0f)
             {
-                stepTimer = 0.2f;
-                GameFx.Dust(Feet + new Vector2(-Mathf.Sign(v.x) * 0.15f, 0f), 2, -Mathf.Sign(v.x), 1.2f, 0.28f);
+                // [12-03 속도감] 발밑 먼지를 더 자주·더 크게, 뒤로 차고 나가는 느낌
+                stepTimer = 0.12f;
+                GameFx.Dust(Feet + new Vector2(-Mathf.Sign(v.x) * 0.2f, 0f), 3, -Mathf.Sign(v.x), 2f, 0.36f);
             }
             if (Mathf.Abs(lastVx) > 2f && Mathf.Sign(lastVx) != Mathf.Sign(v.x))
                 GameFx.Dust(Feet, 4, Mathf.Sign(lastVx), 2.5f, 0.35f);   // 미끄러지며 방향 전환
@@ -127,8 +128,10 @@ public class PlayerFx : MonoBehaviour
         if (!wasGrounded && grounded && airTime > 0.12f && phase == "")
         {
             float power = Mathf.Clamp01((peakFall - 4f) / 14f);
-            GameFx.Dust(Feet, 4 + Mathf.RoundToInt(power * 4f), 0f, 1.8f + power * 2.5f, 0.32f + power * 0.15f);
-            GameFx.Debris(Feet, 3 + Mathf.RoundToInt(power * 7f), power, 55f);
+            // [12-03 속도감] 착지 먼지를 양옆으로 더 튀게 + 납작한 고리
+            GameFx.Dust(Feet, 7 + Mathf.RoundToInt(power * 5f), 0f, 2.6f + power * 2.5f, 0.38f + power * 0.15f);
+            GameFx.Debris(Feet, 4 + Mathf.RoundToInt(power * 7f), 0.4f + power, 55f);
+            GameFx.RingWave(Feet, 0.2f, 1.3f + power, 0.22f, new Color(1f, 1f, 1f, 0.4f), 0.22f);
             if (power > 0.7f) ScreenShake.Shake(0.08f, 0.12f);
         }
         if (grounded) { airTime = 0f; peakFall = 0f; }
@@ -140,16 +143,19 @@ public class PlayerFx : MonoBehaviour
             float dir = Mathf.Abs(v.x) > 0.5f ? Mathf.Sign(v.x) : Facing;
             if (!wasDashing)
             {
-                GameFx.Flash(Center - new Vector2(dir * 0.3f, 0f), 1.0f, new Color(0.8f, 0.95f, 1f, 0.6f), 0.12f);
-                GameFx.Wind(Center - new Vector2(dir * 0.4f, 0f), new Vector2(-dir, 0f), 6, 0.35f, 9f, GameFx.PlayerWhite, 1.2f);
-                if (grounded) GameFx.Dust(Feet, 4, -dir, 3f, 0.35f);
+                // [12-03 속도감] 출발할 때 더 크게: 번쩍 + 긴 바람 줄 + 고리
+                GameFx.Flash(Center - new Vector2(dir * 0.3f, 0f), 1.4f, new Color(0.8f, 0.95f, 1f, 0.75f), 0.12f);
+                GameFx.Wind(Center - new Vector2(dir * 0.4f, 0f), new Vector2(-dir, 0f), 9, 0.45f, 13f, GameFx.PlayerWhite, 1.8f);
+                GameFx.RingWave(Center - new Vector2(dir * 0.2f, 0f), 0.3f, 1.6f, 0.18f, new Color(0.75f, 0.95f, 1f, 0.6f), 0.45f, 90f);
+                if (grounded) GameFx.Dust(Feet, 6, -dir, 4f, 0.4f);
             }
             ghostTimer -= dt;
             if (ghostTimer <= 0f)
             {
-                ghostTimer = 0.03f;
-                GameFx.Ghost(sr, new Color(0.5f, 0.88f, 1f, 0.55f), 0.2f);
-                GameFx.Wind(Center - new Vector2(dir * 0.3f, 0f), new Vector2(-dir, 0f), 2, 0.4f, 6f, GameFx.PlayerCyan, 0.9f);
+                // 잔상은 더 진하고 오래, 바람 줄은 더 길게
+                ghostTimer = 0.02f;
+                GameFx.Ghost(sr, new Color(0.5f, 0.88f, 1f, 0.7f), 0.28f);
+                GameFx.Wind(Center - new Vector2(dir * 0.3f, 0f), new Vector2(-dir, 0f), 3, 0.5f, 9f, GameFx.PlayerCyan, 1.4f);
             }
         }
         else ghostTimer = 0f;
