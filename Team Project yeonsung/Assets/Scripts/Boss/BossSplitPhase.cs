@@ -24,6 +24,10 @@ public class BossSplitPhase : MonoBehaviour
     public float miniStartScale = 0.85f;
     public float miniScale = 0.65f;
     public float miniIdleTime = 0.6f;   // 나온 뒤 줄어드는 시간 (그다음 포효 약 1.75초)
+    // [12-10] 색: 그림이 빨간색이라 곱하기로는 보라가 안 나옴 → 셰이더(Resources/보스분열/BossHue)로 색상을 돌림
+    //   A = 더 진한 빨강, B = 보라 쪽. 체력바 체력 그림도 같은 값으로. 셰이더를 못 불러오면 아래 miniColors로 곱함
+    public float[] miniHue = { 0f, -60f };
+    public float[] miniSat = { 1.35f, 1f };
     public Color[] miniColors = { new Color(1f, 0.72f, 0.72f), new Color(0.88f, 0.7f, 1f) };
     [Header("연출 [12-10 느리게]")]
     public float lieTime = 1f;        // 바닥에 떨어진 뒤 가만히
@@ -279,7 +283,17 @@ public class BossSplitPhase : MonoBehaviour
         SpriteRenderer sr = SpriteField != null ? SpriteField.GetValue(mb) as SpriteRenderer : null;
         if (sr == null) sr = mb.GetComponentInChildren<SpriteRenderer>(true);
         Color c = miniColors[Mathf.Clamp(i, 0, miniColors.Length - 1)];
-        if (sr != null) sr.color = c;
+        Shader hueShader = Resources.Load<Shader>("보스분열/BossHue");
+        if (sr != null && hueShader != null)
+        {
+            Material mat = new Material(hueShader);
+            mat.SetFloat("_Hue", miniHue[Mathf.Clamp(i, 0, miniHue.Length - 1)]);
+            mat.SetFloat("_Sat", miniSat[Mathf.Clamp(i, 0, miniSat.Length - 1)]);
+            sr.sharedMaterial = mat;
+            sr.color = Color.white;
+            c = Color.white;
+        }
+        else if (sr != null) sr.color = c;
         miniSet.Add(mb);
         mb.Defeated += OnMiniDefeated;
         minis.Add(mb);
@@ -290,6 +304,7 @@ public class BossSplitPhase : MonoBehaviour
         if (p != null && SetFacingMethod != null)
             SetFacingMethod.Invoke(mb, new object[] { p.transform.position.x >= pos.x ? 1 : -1 });
         BossHpBar bar = BossHpBar.CreateMini(mb, i, c, hp);
+        if (bar != null && hueShader != null) { bar.hue = miniHue[Mathf.Clamp(i, 0, miniHue.Length - 1)]; bar.sat = miniSat[Mathf.Clamp(i, 0, miniSat.Length - 1)]; }
         if (bar != null) bars.Add(bar);
     }
 

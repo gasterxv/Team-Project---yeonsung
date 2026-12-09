@@ -38,6 +38,8 @@ public class BossHpBar : MonoBehaviour
     [HideInInspector] public int slot = -1;
     [HideInInspector] public BossController fixedBoss;
     [HideInInspector] public Color tint = Color.white;
+    [HideInInspector] public float hue, sat = 1f;   // [12-10] 체력 그림 색 돌리기 (작은 보스와 같은 값, Resources/보스분열/BossHueUI)
+    Material hueMat;
     [HideInInspector] public int fixedMax;   // 작은 보스의 진짜 최대 체력 (보스 쪽 maxHP는 벽 튕기기 때문에 2배로 적혀 있음)
 
     public static BossHpBar CreateMini(BossController target, int slot, Color tint, int maxHp)
@@ -307,6 +309,11 @@ public class BossHpBar : MonoBehaviour
         float r = Ratio();
         // 나타나기: 위에서 내려오며 흐릿 → 선명, 체력이 0에서 차오름
         appear = Mathf.MoveTowards(appear, 1f, dt / 0.35f);
+        if (slot >= 0 && hueMat == null && fill != null && (hue != 0f || sat != 1f))
+        {
+            Shader s = Resources.Load<Shader>("보스분열/BossHueUI");
+            if (s != null) { hueMat = new Material(s); hueMat.SetFloat("_Hue", hue); hueMat.SetFloat("_Sat", sat); fill.material = hueMat; }
+        }
         bool gone = slot >= 0 && (boss == null || boss.CurrentState == BossController.BossState.Death);   // [12-09] 잡은 작은 보스: 빈 채로 어둡게
         group.alpha = appear * (gone ? 0.55f : 1f);
         if (frameImg != null) frameImg.color = gone ? new Color(0.4f, 0.4f, 0.42f) : Color.white;
