@@ -26,7 +26,7 @@ public class BossSplitPhase : MonoBehaviour
     public float miniIdleTime = 0.6f;   // 나온 뒤 줄어드는 시간 (그다음 포효 약 1.75초)
     // [12-10] 색: 그림이 빨간색이라 곱하기로는 보라가 안 나옴 → 셰이더(Resources/보스분열/BossHue)로 색상을 돌림
     //   A = 더 진한 빨강, B = 보라 쪽. 체력바 체력 그림도 같은 값으로. 셰이더를 못 불러오면 아래 miniColors로 곱함
-    public float[] miniHue = { 0f, -60f };
+    public float[] miniHue = { 0f, -40f };   // [12-10 사용자] 보라 조금 연하게 (-60 → -40)
     public float[] miniSat = { 1.35f, 1f };
     public Color[] miniColors = { new Color(1f, 0.72f, 0.72f), new Color(0.88f, 0.7f, 1f) };
     [Header("연출 [12-10 느리게]")]
