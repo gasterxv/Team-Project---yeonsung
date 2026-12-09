@@ -33,6 +33,40 @@ public class BossHpBar : MonoBehaviour
     [Tooltip("체력이 줄 때 뒤따라 줄어드는 밝은 막대 빠르기 (비율/초)")]
     public float trailSpeed = 0.5f;
 
+    // [12-09] 보스 분열(2페이즈): 작은 보스마다 작은 체력바 하나 (slot 0 = 왼쪽, 1 = 오른쪽). 큰 바와 같은 그림, 길이만 반쯤.
+    //   체력 채움은 그 보스 색(붉은빛·보랏빛). 보스가 죽어도 바는 빈 채로 어둡게 남음. BossSplitPhase가 만들고 지움.
+    [HideInInspector] public int slot = -1;
+    [HideInInspector] public BossController fixedBoss;
+    [HideInInspector] public Color tint = Color.white;
+    [HideInInspector] public int fixedMax;   // 작은 보스의 진짜 최대 체력 (보스 쪽 maxHP는 벽 튕기기 때문에 2배로 적혀 있음)
+
+    public static BossHpBar CreateMini(BossController target, int slot, Color tint, int maxHp)
+    {
+        BossHpBar main = null;
+        foreach (BossHpBar b in FindObjectsByType<BossHpBar>(FindObjectsSortMode.None))
+            if (b.slot < 0) { main = b; break; }
+        if (main == null) return null;
+        GameObject g = new GameObject("보스 체력바 (분열 " + (slot == 0 ? "A" : "B") + ")");
+        g.transform.SetParent(main.transform.parent, false);
+        BossHpBar bar = g.AddComponent<BossHpBar>();
+        bar.slot = slot;
+        bar.fixedBoss = target;
+        bar.tint = tint;
+        bar.fixedMax = maxHp;
+        bar.bossName = main.bossName;
+        bar.frameSprite = main.frameSprite;
+        bar.fillSprite = main.fillSprite;
+        bar.fillArea = main.fillArea;
+        bar.portraitCenter = main.portraitCenter;
+        bar.barWidth = main.barWidth;
+        bar.barHeight = main.barHeight * 0.75f;   // 두 개가 나란히 들어가게 조금 낮게 (그림 비율은 그대로)
+        bar.stretchAt = main.stretchAt;
+        bar.portraitRadius = main.portraitRadius;
+        bar.effectLeft = main.effectLeft;
+        bar.trailSpeed = main.trailSpeed;
+        return bar;
+    }
+
     static readonly FieldInfo MaxField = typeof(BossController).GetField("maxHP", BindingFlags.Instance | BindingFlags.NonPublic);
     BossController boss;
     float nextFind;
@@ -241,14 +275,26 @@ public class BossHpBar : MonoBehaviour
     void Update()
     {
         if (root == null) return;
-        if ((boss == null || !boss.isActiveAndEnabled) && Time.unscaledTime >= nextFind)
+        bool fighting;
+        if (slot >= 0)
         {
-            boss = FindFirstObjectByType<BossController>();
-            nextFind = Time.unscaledTime + 0.5f;
+            // 작은 보스 바: 그 보스만 봄. 보스가 죽거나 지워져도 빈 채로 남음 (BossSplitPhase가 지울 때까지)
+            boss = fixedBoss;
+            fighting = true;
         }
-        bool fighting = boss != null && boss.isActiveAndEnabled
-                        && boss.CurrentState != BossController.BossState.Waiting
-                        && boss.CurrentState != BossController.BossState.Death;
+        else
+        {
+            if ((boss == null || !boss.isActiveAndEnabled) && Time.unscaledTime >= nextFind)
+            {
+                boss = null;
+                foreach (BossController b in FindObjectsByType<BossController>(FindObjectsSortMode.None))
+                    if (!BossSplitPhase.IsMini(b)) { boss = b; break; }   // [12-09] 작은 보스는 작은 바가 보여 줌
+                nextFind = Time.unscaledTime + 0.5f;
+            }
+            fighting = boss != null && boss.isActiveAndEnabled
+                       && boss.CurrentState != BossController.BossState.Waiting
+                       && boss.CurrentState != BossController.BossState.Death;
+        }
         if (root.activeSelf != fighting)
         {
             root.SetActive(fighting);
@@ -261,7 +307,9 @@ public class BossHpBar : MonoBehaviour
         float r = Ratio();
         // 나타나기: 위에서 내려오며 흐릿 → 선명, 체력이 0에서 차오름
         appear = Mathf.MoveTowards(appear, 1f, dt / 0.35f);
-        group.alpha = appear;
+        bool gone = slot >= 0 && (boss == null || boss.CurrentState == BossController.BossState.Death);   // [12-09] 잡은 작은 보스: 빈 채로 어둡게
+        group.alpha = appear * (gone ? 0.55f : 1f);
+        if (frameImg != null) frameImg.color = gone ? new Color(0.4f, 0.4f, 0.42f) : Color.white;
         if (intro < 1f)
         {
             intro = Mathf.MoveTowards(intro, 1f, dt / 0.9f);
@@ -293,7 +341,7 @@ public class BossHpBar : MonoBehaviour
         // 체력 25% 이하: 깜빡임
         float low = r <= 0.25f ? 0.82f + 0.18f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 9f)) : 1f;
         bool enraged = r <= 0.5f;
-        fill.color = enraged ? new Color(1f, 0.88f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f), 0.88f, low) : new Color(1f, 1f, 1f, low);
+        fill.color = (enraged ? new Color(1f, 0.88f + 0.12f * Mathf.Sin(Time.unscaledTime * 6f), 0.88f, low) : new Color(1f, 1f, 1f, low)) * tint;
 
         if (percent != null) percent.text = Mathf.CeilToInt(r * 100f) + "%";
 
@@ -394,6 +442,12 @@ public class BossHpBar : MonoBehaviour
         {
             float natural = spriteW * k;   // 그림 그대로 비율일 때 가로
             float width = Mathf.Clamp(size.x - x - 40f, natural, Mathf.Max(natural, barWidth));
+            if (slot >= 0)   // [12-09] 작은 보스 바 2개: 큰 바 자리를 반씩 나란히 (그림보다 짧아지진 않음)
+            {
+                const float gap = 24f;
+                width = Mathf.Max(natural, (width - gap) * 0.5f);
+                x += slot * (width + gap);
+            }
             frameRect.sizeDelta = new Vector2(width, barHeight);
             y = Mathf.Min(y, size.y - frameRect.sizeDelta.y * 0.5f + 10f);   // 화면 위로 너무 나가지 않게
         }
@@ -403,7 +457,8 @@ public class BossHpBar : MonoBehaviour
 
     float Ratio()
     {
-        int max = MaxField != null ? (int)MaxField.GetValue(boss) : 200;
+        if (boss == null) return 0f;   // [12-09] 잡혀서 지워진 작은 보스
+        int max = slot >= 0 && fixedMax > 0 ? fixedMax : MaxField != null ? (int)MaxField.GetValue(boss) : 200;
         return max > 0 ? Mathf.Clamp01((float)boss.CurrentHP / max) : 0f;
     }
 

@@ -19,6 +19,7 @@ public class BossRoomController : MonoBehaviour
     private bool bossDefeated;
     private bool playerEntered;
     private string originalBossName;
+    private BossSplitPhase split;   // [12-09] 2페이즈(분열). 1페이즈 보스를 잡으면 둘로 나뉘고, 둘 다 잡아야 처치
 
     public static void ResetDefeatedBossesForNewRun()
     {
@@ -49,6 +50,7 @@ public class BossRoomController : MonoBehaviour
         bossTemplate = Instantiate(bossRoot, bossRoot.transform.position,
             bossRoot.transform.rotation, bossRoot.transform.parent);
         bossTemplate.name = originalBossName + " (리셋용)";
+        split = BossSplitPhase.Attach(this, bossRoot, bossTemplate);   // [12-09] 1페이즈 체력(2/3)을 지금 보스와 복사본에 적용
         BindBoss();
         bossRoot.SetActive(wasActive);
     }
@@ -130,6 +132,16 @@ public class BossRoomController : MonoBehaviour
 
     private void OnBossDefeated()
     {
+        // [12-09] 1페이즈 보스가 죽은 것이면 분열로 넘어가고 문은 안 엶 (처치 신호·매 프레임 확인·부활 때 확인 세 곳 모두 여기를 지남)
+        if (split != null && split.TakesOverDefeat(boss)) return;
+        Defeat();
+    }
+
+    // [12-09] 작은 보스 2마리를 다 잡으면 BossSplitPhase가 부름
+    public void DefeatAfterSplit() { Defeat(); }
+
+    private void Defeat()
+    {
         if (bossDefeated) return;
         bossDefeated = true;
         if (!string.IsNullOrEmpty(defeatedBossKey))
@@ -161,6 +173,7 @@ public class BossRoomController : MonoBehaviour
         playerEntered = false;
         if (entranceDoor != null) entranceDoor.SetClosed(false);
         if (exitDoor != null) exitDoor.SetClosed(true);
+        if (split != null) split.ResetSplit();   // [12-09] 분열 중·2페이즈였으면 작은 보스·작은 체력바를 지움 → 아래에서 1페이즈 보스를 새로 만듦
         ResetBoss();
         if (platforms == null) return;
         foreach (BreakablePlatform platform in platforms)

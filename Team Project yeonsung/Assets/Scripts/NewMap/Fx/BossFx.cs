@@ -38,7 +38,9 @@ public class BossFx : MonoBehaviour
         sr = SpriteField != null ? SpriteField.GetValue(b) as SpriteRenderer : null;
         lastState = b.CurrentState;
         lastHp = b.CurrentHP;
+        if (sr != null) baseColor = sr.color;
     }
+    Color baseColor = Color.white;
 
     Bounds Box { get { return body != null ? body.bounds : new Bounds(transform.position, Vector3.one * 2f); } }
     Vector2 Feet { get { Bounds x = Box; return new Vector2(x.center.x, x.min.y); } }
@@ -54,6 +56,7 @@ public class BossFx : MonoBehaviour
         // ---------- 죽을 때 ----------
         if (st == BossController.BossState.Death)
         {
+            if (BossSplitPhase.IsSplitting(b)) return;   // [12-09] 1페이즈 보스는 터지지 않고 분열 (연출은 BossSplitPhase)
             if (!deathDone) { deathDone = true; GameFx.Run(DeathRoutine(box, PeakTime(b.LastDeathSound), b.LastDeathSound != null ? b.LastDeathSound.name : "(없음)")); }
             return;
         }
@@ -260,7 +263,7 @@ public class BossFx : MonoBehaviour
         if (sr == null) yield break;
         sr.color = new Color(1f, 0.45f, 0.45f);
         yield return new WaitForSeconds(0.08f);
-        sr.color = Color.white;
+        sr.color = baseColor;   // [12-09] 분열한 작은 보스는 붉은빛·보랏빛이라 흰색이 아니라 원래 칠한 색으로 되돌림
         tint = null;
     }
 
