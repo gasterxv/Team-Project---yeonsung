@@ -312,7 +312,20 @@ public class BossHpBar : MonoBehaviour
         if (slot >= 0 && hueMat == null && fill != null && (hue != 0f || sat != 1f))
         {
             Shader s = Resources.Load<Shader>("보스분열/BossHueUI");
-            if (s != null) { hueMat = new Material(s); hueMat.SetFloat("_Hue", hue); hueMat.SetFloat("_Sat", sat); fill.material = hueMat; }
+            if (s != null)
+            {
+                hueMat = new Material(s); hueMat.SetFloat("_Hue", hue); hueMat.SetFloat("_Sat", sat); fill.material = hueMat;
+                // [12-10 사용자] 보라 보스 바는 틀(초상화 아이콘·테두리)도 같은 보라로 (빨간 보스 바는 색상을 안 돌리니 그대로)
+                if (hue != 0f && frameImg != null)
+                {
+                    Material fm = new Material(s); fm.SetFloat("_Hue", hue); fm.SetFloat("_Sat", 1f); frameImg.material = fm;
+                    foreach (Text t in frameRect.GetComponentsInChildren<Text>())
+                    {
+                        Outline o = t.GetComponent<Outline>(); if (o != null) o.effectColor = new Color(0.25f, 0f, 0.35f, 0.9f);
+                        foreach (Shadow sh in t.GetComponents<Shadow>()) if (!(sh is Outline)) sh.effectColor = new Color(0.8f, 0.3f, 1f, 0.45f);
+                    }
+                }
+            }
         }
         bool gone = slot >= 0 && (boss == null || boss.CurrentState == BossController.BossState.Death);   // [12-09] 잡은 작은 보스: 빈 채로 어둡게
         group.alpha = appear * (gone ? 0.55f : 1f);
@@ -385,7 +398,10 @@ public class BossHpBar : MonoBehaviour
             float p = Mathf.Exp(-beatT / period * 9f) + 0.6f * Mathf.Exp(-Mathf.Max(0f, beatT / period - 0.22f) * 9f) * (beatT / period > 0.22f ? 1f : 0f);
             float h = frameRect.rect.height;
             portraitGlow.sizeDelta = Vector2.one * h * (0.95f + 0.18f * p);
-            portraitGlow.GetComponent<Image>().color = new Color(1f, enraged ? 0.15f : 0.3f, 0.3f, 0.3f + 0.45f * Mathf.Clamp01(p));
+            float glowA = 0.3f + 0.45f * Mathf.Clamp01(p);
+            portraitGlow.GetComponent<Image>().color = slot >= 0 && hue != 0f
+                ? new Color(enraged ? 0.75f : 0.8f, 0.3f, 1f, glowA)   // [12-10] 보라 보스 바: 초상화 뒤 빛도 보랏빛
+                : new Color(1f, enraged ? 0.15f : 0.3f, 0.3f, glowA);
         }
     }
 

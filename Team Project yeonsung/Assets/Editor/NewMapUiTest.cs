@@ -24,6 +24,25 @@ public static class NewMapUiTest
         Debug.Log("[새맵 테스트] 보스 잡음 = " + BossRoomController.AnyBossDefeated);
     }
 
+    // 보스 분열 체력바 확인: 플레이어를 보스방 가운데로 옮김 (들어가면 보스전 시작)
+    [MenuItem("Tools/새맵/테스트 이동/보스방 안으로 (시험)")]
+    static void ToBossRoom()
+    {
+        BossRoomController room = Object.FindFirstObjectByType<BossRoomController>();
+        PlayerController p = Object.FindFirstObjectByType<PlayerController>();
+        Collider2D col = room != null ? room.GetComponent<Collider2D>() : null;
+        if (col == null || p == null) { Debug.LogWarning("[새맵 테스트] 보스방이나 플레이어를 못 찾음"); return; }
+        Vector2 pos = new Vector2(col.bounds.center.x - col.bounds.extents.x * 0.6f, col.bounds.center.y);
+        Rigidbody2D rb = p.GetComponent<Rigidbody2D>();
+        p.transform.position = pos;
+        if (rb != null) { rb.position = pos; rb.linearVelocity = Vector2.zero; }
+        Physics2D.SyncTransforms();
+        CameraFollow follow = Object.FindFirstObjectByType<CameraFollow>();
+        if (follow != null) follow.SnapToTarget();
+        Debug.Log("[새맵 테스트] 보스방으로 이동: " + pos + " (방 " + col.bounds + ")");
+    }
+
+    [MenuItem("Tools/새맵/테스트 이동/보스방 안으로 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/플레이어 쓰러뜨리기 - GAME OVER (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/보스 잡은 것으로 치기 - 백신 하얀색 (시험)", true)]
     static bool OnlyInPlay() { return EditorApplication.isPlaying; }
