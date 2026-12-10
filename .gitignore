@@ -11,3 +11,6 @@
 *.sln
 *.suo
 *.user
+
+# 빌드 결과 (Tools/새맵/윈도우 빌드 → Builds/제출_최종, zip 등)
+/Builds/
