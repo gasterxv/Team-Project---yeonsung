@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 // [11-30] 타이틀 SETTING 버튼 + 설정창. 메뉴: Tools > 새맵 > 33. 타이틀 설정 버튼·설정창 (Title 씬을 열고 누름, 여러 번 눌러도 같은 결과)
 //   SETTING 버튼: QUIT 버튼을 복사해서 그림만 Setting.png로, GAME START와 QUIT 사이 빈자리에. 누르면 TitleMenu.OnSetting
+//   [12-10] 버튼 3개(GAME START·SETTING·QUIT) 그림·크기·마우스 올림 그림(Sprite Swap)도 여기서 맞춤 → SetupButton
 //   설정창: '설정창' 오브젝트(SettingsWindow, 처음엔 꺼짐)를 만들고 TitleMenu.settingPanel에 연결 → OnSetting이 켜고 끔
 //   그림: Assets/Map/NewMapArt/UI/설정창/ (작가님 설정창.zip + UI.zip의 나가기 버튼)
 public static class NewMapTitleSettings
@@ -33,15 +34,18 @@ public static class NewMapTitleSettings
         Transform start = parent.Find("Game Start 버튼");
         if (start != null) setting.transform.SetSiblingIndex(start.GetSiblingIndex() + 1);
 
-        RectTransform r = (RectTransform)setting.transform;
-        Undo.RecordObject(r, "SETTING 버튼");
-        // [12-01] 사용자 시안 위치로 (가운데 높이 648·779·908) + 빛 번짐이 잘리지 않게 여백을 넣은 사본 그림
-        r.anchoredPosition = new Vector2(160f, -715.5f);     // 12-01 사용자가 직접 맞춘 위치
-        r.sizeDelta = new Vector2(415.2f, 163.2f);       // 여백 사본 346×136 × 1.2 (비율 그대로). Quit_여백.png도 같은 틀로 다시 만들어 Quit 버튼도 같은 크기·같은 x
-
-        Image img = setting.GetComponent<Image>();
-        Sprite settingSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Map/NewMapArt/UI/타이틀버튼/Setting_여백.png");   // 원본 Resources/image/UI/Setting.png는 그대로
-        if (img != null && settingSprite != null) { Undo.RecordObject(img, "SETTING 버튼"); img.sprite = settingSprite; img.preserveAspect = true; }
+        // [12-10] 새 UI 그림(작가님 UI.zip)으로: 평소 = -1 그림(Resources/image/UI에 같은 이름으로 덮어씀), 마우스 올림·누름 = -2 그림
+        //   버튼 3개 모두 Sprite Swap. 클릭한 뒤 -2로 남지 않게 Selected도 -1
+        //   위치: 12-01 사용자가 맞춘 자리(테두리 가운데 높이)를 그대로 두고 새 그림 비율로 크기만 맞춤
+        GameObject startButton = start != null ? start.gameObject : null;
+        if (startButton != null)
+            SetupButton(startButton, Ui + "Game_Start.png", Hover + "GameStart-2.png", new Vector2(116f, -580.5f), new Vector2(747.5f, 135f));   // 731×132 비율, 높이는 전과 같게
+        SetupButton(setting, Ui + "Setting.png", Hover + "Setting-2.png", new Vector2(187.3f, -755.7f), new Vector2(365.4f, 82.8f));   // 406×92 × 0.9 (테두리 폭이 전과 비슷하게)
+        SetupButton(quit, Ui + "Quit.png", Hover + "Quit-2.png", new Vector2(187.3f, -903f), new Vector2(365.4f, 82.8f));
+        // [12-10 버그 수정] 12-01에 키운 로고 그림이 GAME START 버튼 윗부분을 덮어서 마우스 올림·클릭을 막음 → 로고는 클릭을 받지 않게
+        GameObject logo = GameObject.Find("로고");
+        Image logoImage = logo != null ? logo.GetComponent<Image>() : null;
+        if (logoImage != null) { Undo.RecordObject(logoImage, "로고"); logoImage.raycastTarget = false; }
         Text label = setting.GetComponentInChildren<Text>(true);
         if (label != null) { Undo.RecordObject(label, "SETTING 버튼"); label.text = "Setting"; }
 
@@ -130,6 +134,29 @@ public static class NewMapTitleSettings
     [MenuItem("Tools/새맵/테스트 이동/SETTING 버튼 위 클릭 대상 적기 (시험)", true)]
     [MenuItem("Tools/새맵/테스트 이동/설정창 열기·닫기 (시험)", true)]
     static bool OnlyInPlay() { return EditorApplication.isPlaying; }
+
+    const string Ui = "Assets/Resources/image/UI/";
+    const string Hover = "Assets/Map/NewMapArt/UI 빛나는 버튼 (나중용)/";
+
+    // 버튼 그림·크기·마우스 올림(Sprite Swap) 한 번에
+    static void SetupButton(GameObject go, string normalPath, string hoverPath, Vector2 position, Vector2 size)
+    {
+        Sprite normal = LoadSprite(normalPath), hover = LoadSprite(hoverPath);
+        if (normal == null || hover == null) return;
+        RectTransform r = (RectTransform)go.transform;
+        Undo.RecordObject(r, "타이틀 버튼");
+        r.anchoredPosition = position;
+        r.sizeDelta = size;
+        Image img = go.GetComponent<Image>();
+        Undo.RecordObject(img, "타이틀 버튼");
+        img.sprite = normal;
+        img.preserveAspect = true;
+        Button b = go.GetComponent<Button>();
+        Undo.RecordObject(b, "타이틀 버튼");
+        b.targetGraphic = img;
+        b.transition = Selectable.Transition.SpriteSwap;
+        b.spriteState = new SpriteState { highlightedSprite = hover, pressedSprite = hover, selectedSprite = normal, disabledSprite = normal };
+    }
 
     static Sprite LoadSprite(string path)
     {

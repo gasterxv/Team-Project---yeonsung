@@ -90,43 +90,50 @@ public sealed class PlayerHUDDisplay : MonoBehaviour
         root.anchorMax = new Vector2(0f, 1f);
         root.pivot = new Vector2(0f, 1f);
         root.anchoredPosition = new Vector2(topLeftOffset.x, -topLeftOffset.y);
-        root.sizeDelta = new Vector2(510f, 88f);
+        // [12-10] 새 체력바 그림 HP-창(797×224, 칸 3개) → 그림 좌표 × 0.6 (막대 두께·전체 폭이 전 체력바와 비슷하게)
+        //   그림 좌표 (ax, ay) → 화면 (ax × 0.6 + BarX, -(ay × 0.6 + BarY))
+        root.sizeDelta = new Vector2(500f, 120f);
 
         Image background = GetOrCreateImage(root, "HPBarBackground");
         background.sprite = hpBarSprite;
         background.preserveAspect = false;
-        SetRect(background.rectTransform, new Vector2(420f, 80f), Vector2.zero);
+        SetRect(background.rectTransform, new Vector2(797f * BarScale, 224f * BarScale), new Vector2(BarX, -BarY));
 
         capsuleIcon = GetOrCreateImage(root, "NanoRepairCapsuleIcon");
         capsuleIcon.sprite = recoverySprite;
-        SetRect(capsuleIcon.rectTransform, new Vector2(42f, 42f), new Vector2(11f, -19f));
+        SetRect(capsuleIcon.rectTransform, new Vector2(54f, 54f), ArtToHud(111.5f, 104f) + new Vector2(-27f, 27f));   // 큰 원(지름 155) 가운데
 
         capsuleCountText = GetOrCreateText(root, "NanoRepairCapsuleCount");
         // 11-29: ×3 글자가 동그라미 테두리에 걸쳐서 → 조금 작게, 동그라미 안 오른쪽 아래 빈 곳에 (캡슐 그림·테두리와 안 겹침)
-        SetRect(capsuleCountText.rectTransform, new Vector2(30f, 24f), new Vector2(40.9f, -44f));   // 사용자가 Unity에서 맞춘 위치
+        SetRect(capsuleCountText.rectTransform, new Vector2(30f, 24f), ArtToHud(111.5f, 104f) + new Vector2(11f, -5f));   // 12-10 새 큰 원 기준 (전과 같은 오른쪽 아래 자리)
         capsuleCountText.fontSize = 16;
         capsuleCountText.fontStyle = FontStyle.Bold;
         capsuleCountText.alignment = TextAnchor.MiddleCenter;
         capsuleCountText.color = new Color(0.05f, 0.24f, 0.25f, 1f);
         capsuleCountText.raycastTarget = false;
 
+        // [12-10] 체력 칸 3개 = 새 그림의 동그라미 3개 가운데 (그림 좌표). HP 그림(75×75)도 같은 배율
+        Vector2[] slotCenters = { new Vector2(326f, 131.5f), new Vector2(477.5f, 131.5f), new Vector2(629.5f, 129.5f) };
+        float slotSize = 75f * BarScale;
         for (int i = 0; i < HealthSlotCount; i++)
         {
             string slotName = "HP" + (i + 1);
-            bool isNewSlot = root.Find(slotName) == null;
             healthSlots[i] = GetOrCreateImage(root, slotName);
             healthSlots[i].sprite = hpSprite;
-
-            // Keep manually adjusted RectTransforms when entering Play Mode.
-            if (isNewSlot)
-            {
-                float defaultX = i == 0 ? 127.1f : i == 1 ? 223.9f : 320.2f;
-                SetRect(healthSlots[i].rectTransform, new Vector2(50f, 50f), new Vector2(defaultX, -20.3f));
-            }
+            SetRect(healthSlots[i].rectTransform, new Vector2(slotSize, slotSize),
+                ArtToHud(slotCenters[i].x, slotCenters[i].y) + new Vector2(-slotSize / 2f, slotSize / 2f));
         }
 
+        // 백신: 막대 오른쪽 끝 옆, 막대 높이 가운데 (새 그림 96×99)
         vaccineIcon = GetOrCreateImage(root, "VaccineStatus");
-        SetRect(vaccineIcon.rectTransform, new Vector2(58f, 58f), new Vector2(433f, -10f));
+        SetRect(vaccineIcon.rectTransform, new Vector2(58f, 60f), ArtToHud(745f, 130f) + new Vector2(10f, 30f));
+    }
+
+    private const float BarScale = 0.6f, BarX = -20f, BarY = -14f;   // 그림 둘레 빛 여백만큼 왼쪽 위로 당겨서 테두리가 전 자리에 오게
+
+    private static Vector2 ArtToHud(float ax, float ay)
+    {
+        return new Vector2(ax * BarScale + BarX, -(ay * BarScale + BarY));
     }
 
     private RectTransform GetOrCreateRect(Transform parent, string objectName)
@@ -211,7 +218,10 @@ public sealed class PlayerHUDDisplay : MonoBehaviour
 
         if (vaccineIcon != null)
         {
-            vaccineIcon.sprite = VaccineController.IsVaccine ? vaccineAcquiredSprite : vaccineMissingSprite;
+            // [12-10] 나노로봇이 백신을 들고 다니다가(파란색 = 백신획득 그림) 보스에게 쓰면 하얀색(백신미획득 그림)
+            //   감염 심장·감염된 문(VaccineController)과는 상관없이, 보스를 잡았는지만 봄
+            bool usedOnBoss = Application.isPlaying && BossRoomController.AnyBossDefeated;
+            vaccineIcon.sprite = usedOnBoss ? vaccineMissingSprite : vaccineAcquiredSprite;
             vaccineIcon.enabled = vaccineIcon.sprite != null;
         }
     }

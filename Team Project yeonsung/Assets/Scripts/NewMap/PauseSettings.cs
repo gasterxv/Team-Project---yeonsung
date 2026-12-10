@@ -13,16 +13,21 @@ public class PauseSettings : MonoBehaviour
 {
     const string PrefabName = "게임중설정";
 
-    [Header("버튼 그림 (설정창 버튼과 같은 테두리·글씨 + 청록 빛, 빛이 안 잘리게 둘레에 여백)")]
+    [Header("버튼 그림 (평소 = -1 그림)")]
     public Sprite exitSprite;
     public Sprite settingSprite;
     public Sprite resumeSprite;
+    [Header("마우스를 올리거나 누를 때 그림 (-2 그림)")]
+    public Sprite exitHoverSprite;
+    public Sprite settingHoverSprite;
+    public Sprite resumeHoverSprite;
     [Tooltip("일시정지 배경을 더 어둡게 (0 = 원래대로, 1 = 완전히 검정)")]
     [Range(0f, 1f)] public float extraDim = 0.45f;
     public SettingsWindow window;     // 자식 '설정창' (처음엔 꺼짐)
 
-    const float ButtonWidth = 574f;   // 여백까지 합친 폭 (1920 기준). 테두리만은 약 480
-    const float ArtWidth = 486f, ArtMargin = 40f;   // 그림 폭과 둘레 여백의 비율
+    // [12-10] 새 버튼 그림 406×92 (둘레 빛 여백 약 7). 테두리 폭이 전처럼 약 480이 되게
+    const float ButtonWidth = 497f;   // 여백까지 합친 폭 (1920 기준)
+    const float ArtWidth = 406f, ArtMargin = 7f;   // 그림 폭과 둘레 여백의 비율
 
     static readonly FieldInfo PauseCanvasField = typeof(GameFlowManager).GetField("settingCanvasInstance", BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -91,14 +96,21 @@ public class PauseSettings : MonoBehaviour
         button.onClick.AddListener(Open);
 
         Vector2 exitPos = ((RectTransform)exit.transform).anchoredPosition;
-        Style(exit.gameObject, exitSprite, exitPos);
-        Style(g, settingSprite, new Vector2(0f, exitPos.y));
-        Style(resume.gameObject, resumeSprite, new Vector2(-exitPos.x, exitPos.y));
+        Style(exit.gameObject, exitSprite, exitHoverSprite, exitPos);
+        Style(g, settingSprite, settingHoverSprite, new Vector2(0f, exitPos.y));
+        Style(resume.gameObject, resumeSprite, resumeHoverSprite, new Vector2(-exitPos.x, exitPos.y));
     }
 
-    // 세 버튼을 같은 크기·같은 높이로
-    static void Style(GameObject button, Sprite sprite, Vector2 position)
+    // 세 버튼을 같은 크기·같은 높이로 + 마우스 올림·누름 = hover 그림 (Sprite Swap, 클릭 뒤 선택 상태는 평소 그림)
+    static void Style(GameObject button, Sprite sprite, Sprite hover, Vector2 position)
     {
+        Button b = button.GetComponent<Button>();
+        if (b != null && hover != null)
+        {
+            b.targetGraphic = button.GetComponent<Image>();
+            b.transition = Selectable.Transition.SpriteSwap;
+            b.spriteState = new SpriteState { highlightedSprite = hover, pressedSprite = hover, selectedSprite = sprite, disabledSprite = sprite };
+        }
         RectTransform r = (RectTransform)button.transform;
         r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
         r.localScale = Vector3.one;

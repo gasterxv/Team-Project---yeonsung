@@ -21,6 +21,9 @@ public class BossRoomController : MonoBehaviour
     private string originalBossName;
     private BossSplitPhase split;   // [12-09] 2페이즈(분열). 1페이즈 보스를 잡으면 둘로 나뉘고, 둘 다 잡아야 처치
 
+    // [12-10] 상태창 백신 아이콘용: 이번 판에 보스를 하나라도 잡았나 (잡으면 백신을 쓴 것 → 아이콘 하얀색)
+    public static bool AnyBossDefeated => DefeatedBossKeys.Count > 0;
+
     public static void ResetDefeatedBossesForNewRun()
     {
         DefeatedBossKeys.Clear();
